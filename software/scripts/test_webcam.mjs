@@ -7,6 +7,7 @@ import path from 'node:path';
 
 await Promise.all(['shots', 'outputs'].map(folder => mkdir(folder, { recursive: true })));
 
+const testBase = process.env.SORTLAH_TEST_URL || 'http://127.0.0.1:5173';
 const chromePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const profile = await mkdtemp(path.join(os.tmpdir(), 'sortlah-webcam-test-'));
 const chrome = spawn(chromePath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
@@ -43,16 +44,44 @@ try {
   const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const pass = message => { checks.push(message); console.log('PASS ' + message); };
   await send('Page.enable'); await send('Runtime.enable');
-  await send('Page.navigate', { url: 'http://127.0.0.1:5173/?test=webcam#camera' });
+  await send('Page.navigate', { url: `${testBase}/?test=webcam#camera` });
   await waitFor('document.querySelector("#start-webcam") && document.querySelector("#page-description").textContent.includes("webcam")');
   await sleep(500);
   assert.equal(await evaluate('document.querySelector("#webcam-video").srcObject'), null);
   pass('camera remains off until requested');
+  assert.equal(await evaluate('document.querySelector("#auto-identify").checked'), true);
+  assert.equal(await evaluate('document.querySelector("#roi-size").value'), '85');
+  assert.equal(await evaluate('document.querySelector("#minimum-item-area").value'), '1.2');
+  assert.equal(await evaluate('document.querySelector("#auto-sort").checked'), true);
+  pass('automatic identification and sorting are selected by default');
+  // A first explicit connection and camera start retain the default selection.
+  await evaluate(`(() => {
+    window.beforeDefaultFetch=window.fetch;
+    window.defaultController={connected:false,ready:false,session:null,hand:false,busy:false,commands:[],ports:[{device:'default-usb',description:'Default test ESP32'}]};
+    window.fetch=async (url,options)=>{
+      if(url==='/api/hardware/connect'){Object.assign(defaultController,{connected:true,ready:true,session:'default-session'});return new Response(JSON.stringify(defaultController));}
+      if(url==='/api/hardware')return new Response(JSON.stringify(defaultController));
+      return beforeDefaultFetch(url,options);
+    };
+    location.hash='connections';
+  })()`);
+  await click('#controller-refresh');
+  await waitFor('document.querySelector("#controller-port").value === "default-usb"');
+  await click('#controller-connect');
+  await waitFor('document.querySelector("#controller-connection-status").textContent.includes("Ready")');
+  assert.equal(await evaluate('document.querySelector("#auto-sort").checked'),true);
+  await evaluate('location.hash="camera"');
+  pass('first USB connection retains automatic sorting selected without moving anything');
+  // Exercise manual fallback separately; automatic mode is tested below.
+  await click('#auto-identify');
   await click('#start-webcam');
   await waitFor('document.querySelector("#webcam-video").videoWidth > 0 && !document.querySelector("#camera-session-controls").hidden');
   assert.ok(await evaluate('document.querySelector("#webcam-video").srcObject.getVideoTracks().length === 1'));
   await evaluate('window.originalTrack = document.querySelector("#webcam-video").srcObject.getVideoTracks()[0]');
+  assert.equal(await evaluate('document.querySelector("#auto-sort").checked'),true);
   await click('#stop-webcam');
+  assert.equal(await evaluate('document.querySelector("#auto-sort").checked'),false);
+  await evaluate('window.fetch=beforeDefaultFetch');
   assert.equal(await evaluate('window.originalTrack.readyState'), 'ended');
   pass('native getUserMedia accepts a fake webcam and stop releases the media track');
 
@@ -86,6 +115,16 @@ try {
   await click('#start-webcam');
   await waitFor('document.querySelector("#webcam-video").videoWidth === 640 && !document.querySelector("#save-background").disabled');
   assert.equal(await evaluate('cameraTest.options.audio'), false);
+  await evaluate(`document.querySelector('#detection-sensitivity').value='sensitive';document.querySelector('#detection-sensitivity').dispatchEvent(new Event('change'))`);
+  assert.equal(await evaluate('document.querySelector("#minimum-item-area").value'), '0.8');
+  await evaluate(`document.querySelector('#minimum-item-area').value='0.8';document.querySelector('#minimum-item-area').dispatchEvent(new Event('change'))`);
+  assert.equal(await evaluate('document.querySelector("#minimum-item-area").value'), '0.8');
+  await evaluate(`document.querySelector('#minimum-item-area').value='0.1';document.querySelector('#minimum-item-area').dispatchEvent(new Event('change'))`);
+  assert.equal(await evaluate('document.querySelector("#minimum-item-area").value'), '0.8');
+  await evaluate(`document.querySelector('#detection-sensitivity').value='normal';document.querySelector('#detection-sensitivity').dispatchEvent(new Event('change'))`);
+  assert.equal(await evaluate('document.querySelector("#minimum-item-area").value'), '1.2');
+  pass('minimum item area is tunable, follows sensitivity presets and rejects out-of-range values');
+
   await click('#save-background');
   await waitFor('document.querySelector("#detection-status").textContent.startsWith("Ready.")');
   pass('empty-view calibration completes on live synthetic video without microphone access');
@@ -96,13 +135,13 @@ try {
   await waitFor('!document.querySelector("#capture-review").hidden');
   assert.equal(await evaluate('document.querySelector("#live-system-label").textContent'), 'Capture ready');
   assert.equal(await evaluate('cameraTest.calls.length'), 0);
-  assert.equal(await evaluate('document.querySelector("#webcam-capture").naturalWidth'), 320);
-  assert.equal(await evaluate('document.querySelector("#webcam-capture").naturalHeight'), 240);
+  assert.equal(await evaluate('document.querySelector("#webcam-capture").naturalWidth'), 544);
+  assert.equal(await evaluate('document.querySelector("#webcam-capture").naturalHeight'), 408);
   assert.equal(await evaluate('document.querySelectorAll("#activity-table tr").length'), 1);
   assert.ok(await evaluate('document.querySelector("#activity-table").textContent.includes("Automatic capture") && document.querySelector("#activity-table").textContent.includes("Captured")'));
   await evaluate('window.firstCaptureURL = document.querySelector("#activity-table img").src');
   pass('automatic capture is logged with its photo before identification');
-  pass('moving scene waits; settled item produces only the selected crop and stays local by default');
+  pass('manual fallback keeps settled captures local until identification is requested');
   await click('#identify-capture');
   await waitFor('document.querySelector("#live-detected-item").textContent === "Tissue"');
   assert.ok(await evaluate('document.querySelector("#photo-result-note").textContent.includes("Tissue uses General under the project rules.")'));
@@ -326,6 +365,16 @@ try {
   await click('#sort-live-result');
   await waitFor('hardwareTest.sorts.length===3 && hardwareTest.commands.at(-1).state==="done" && !document.querySelector("#start-webcam").disabled');
   pass('reviewed live result moves only after clicking Sort live result when automatic sorting is off');
+  await evaluate('cameraTest.scene="empty"');
+  await waitFor('document.querySelector("#detection-status").textContent.startsWith("Ready.")');
+  await click('#auto-sort');
+  await evaluate('hardwareTest.ready=false;hardwareTest.hand=true;cameraTest.scene="still"');
+  await waitFor('document.querySelector("#live-detected-item").textContent==="Tissue" && !document.querySelector("#start-webcam").disabled');
+  assert.equal(await evaluate('hardwareTest.sorts.length'),3);
+  await evaluate('hardwareTest.hand=false;hardwareTest.ready=true');
+  await waitFor('hardwareTest.sorts.length===4 && hardwareTest.commands.at(-1).state==="done" && !document.querySelector("#start-webcam").disabled');
+  pass('a fresh unchanged decision sorts automatically after the IR sensor becomes clear');
+
   await send('Page.captureScreenshot', { format:'png', captureBeyondViewport:true }).then(result => writeFile('shots/esp32-camera-test.png', Buffer.from(result.data,'base64')));
   await click('#stop-webcam');
   pass('manual saved photos cannot actuate a connected ESP32');

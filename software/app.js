@@ -24,7 +24,7 @@ let webcam = null;
 let controller = null;
 const captureEvents = [];
 const capturesByFile = new WeakMap();
-const activityDestinations = { ...DESTINATIONS, hold: 'Hold for review', none: 'No item', deposit: 'Deposit candidate' };
+const activityDestinations = { ...DESTINATIONS, hold: 'Hold for review', none: 'No item', deposit: 'Deposit' };
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 function activityEvents() {
   return [...captureEvents, ...cycle.state.events.map(event => ({ ...event, source: 'Simulation', status: 'Simulated sort' }))]
@@ -281,8 +281,9 @@ controller = mountController({ toast,
   onCycleStart: () => { webcam.beginHardwareCycle(); photoControls(true); },
   onCycleEnd: () => { webcam.endHardwareCycle(); photoControls(false); },
 });
-const itemNames = { beverage_can: 'Drink can', plastic_drink_bottle: 'Plastic drink bottle', glass_bottle: 'Glass bottle', paper: 'Paper', cardboard: 'Cardboard', tissue: 'Tissue', wrapper: 'Wrapper', plastic_bag: 'Plastic bag', food_cup: 'Food cup', food_waste: 'Food waste', other_plastic: 'Rigid plastic object', phone: 'Phone', wallet: 'Wallet', battery: 'Battery', vape: 'Vape', other: 'Other object', none: 'No item' };
-const destinationNames = { deposit: 'Deposit candidate', recyclables: 'Recyclables', general: 'General', hold: 'Hold for review', none: '—' };
+const itemNames = { beverage_can: 'Drink can', plastic_drink_bottle: 'Plastic drink bottle', glass_bottle: 'Glass bottle', glass_container: 'Glass jar / container', beverage_carton: 'Beverage carton', metal_container: 'Metal container', paper: 'Paper', cardboard: 'Cardboard', tissue: 'Tissue', wrapper: 'Wrapper', plastic_bag: 'Plastic bag', food_cup: 'Food cup', food_waste: 'Food waste', other_plastic: 'Rigid plastic object', phone: 'Phone', wallet: 'Wallet', battery: 'Battery', vape: 'Vape', other: 'Other object', none: 'No item' };
+const demoItemNames = { single_use_plastic_drink_bottle: 'Single-use drink bottle', metal_drink_can: 'Metal drink can', reusable_plastic_bottle: 'Reusable plastic bottle', paper: 'Paper', cardboard: 'Cardboard', snack_wrapper_or_plastic_bag: 'Wrapper / plastic bag', tissue_or_napkin: 'Tissue / napkin', transit_card: 'Transit card', glass_container: 'Glass bottle / jar', metal_food_container: 'Food tin / metal container', rigid_plastic_container: 'Rigid plastic container', household_plastic_bottle: 'Household plastic bottle', beverage_carton: 'Drink carton', unknown: 'Unknown' };
+const destinationNames = { deposit: 'Deposit', recyclables: 'Recyclables', general: 'General', hold: 'Hold for review', none: '—' };
 function photoControls(busy) {
   photoBusy = busy;
   ['#upload-photo', '#change-photo', '#clear-photo', '#try-sample', '#photo-file'].forEach(id => { $(id).disabled = busy; });
@@ -307,7 +308,7 @@ async function identifyPhoto(file, { source = 'upload', isCurrent = () => true, 
   const activity = logCapture(file, source === 'webcam' ? 'Camera capture' : 'Uploaded photo');
   updateCapture(activity, { status: 'Identifying', destination: null, note: '' });
   photoControls(true);
-  setText('#live-detected-item', '—'); setText('#live-destination', '—');
+  setText('#live-detected-item', '—'); setText('#live-detected-count', ''); setText('#live-destination', '—');
   setText('#live-system-label', 'Identifying…'); setText('#camera-frame-state', 'IDENTIFYING');
   setText('#camera-source-status', source === 'webcam' ? 'Live webcam · cropped capture' : 'Uploaded photo');
   $('#photo-result-note').hidden = false;
@@ -329,18 +330,39 @@ async function identifyPhoto(file, { source = 'upload', isCurrent = () => true, 
     if (!response.ok) throw new Error(result.error || 'Photo identification failed.');
     if (!result.decision || !(result.decision.category in destinationNames) || !result.observation && result.ai_available !== false) throw new Error('The server returned an invalid result.');
     const observation = result.observation;
+    console.info('[SortLah demo] DeepSeek label -> bin selected', {
+      capture: file.name, image: result.image?.sha256?.slice(0, 12),
+      labels: observation?.items?.map(item => item.item_type || item.kind),
+      bin: result.decision.category, action: result.decision.action,
+      evidence: observation?.items?.map(item => ({ deposit_mark: item.deposit_mark, barcode: item.barcode, condition: item.condition })),
+    });
+    const evidenceNotes = (observation?.items || []).map(item => [item.item_type, item.evidence, item.deposit_mark && `mark: ${item.deposit_mark}`, item.barcode && `barcode: ${item.barcode}`, item.condition].filter(Boolean).join('; ')).join(' | ');
     const routingNotes = (result.decision.item_routing || []).map(item => `${itemNames[item.kind] || item.kind}: ${item.reasons.join(' ')}`).join(' ');
-    setText('#live-detected-item', observation?.item_count > 1 ? `${observation.item_count} items` : itemNames[observation?.primary_item] || observation?.primary_item?.replaceAll('_', ' ') || 'Unknown');
-    updateCapture(activity, { item: $('#live-detected-item').textContent, destination: result.decision.category, status: result.ai_available === false ? 'Fallback · review required' : 'Identified', seconds: Number(result.elapsed_seconds), note: `${result.decision.reason || ''} ${routingNotes}`.trim() });
+    const primary = observation?.items?.[0];
+    const recognisedName = primary?.item_type === 'unknown'
+      ? primary.item_name?.trim() || observation?.description || 'Unknown object'
+      : primary?.item_name?.trim();
+    setText('#live-detected-item', observation?.item_count > 1 ? `${observation.item_count} items` : recognisedName || demoItemNames[observation?.items?.[0]?.item_type] || itemNames[observation?.primary_item] || observation?.primary_item?.replaceAll('_', ' ') || 'Unknown');
+    const aiCount = observation?.item_count;
+    const regionCount = context?.blob_count;
+    const countText = Number.isInteger(aiCount)
+      ? Number.isInteger(regionCount) && regionCount !== aiCount
+        ? `AI: ${aiCount} item${aiCount === 1 ? '' : 's'} · Camera: ${regionCount} region${regionCount === 1 ? '' : 's'} · Review count`
+        : `Detected ${aiCount} item${aiCount === 1 ? '' : 's'}`
+      : 'Item count unavailable';
+    setText('#live-detected-count', countText);
+    updateCapture(activity, { item: $('#live-detected-item').textContent, destination: result.decision.category, status: result.ai_available === false ? 'Fallback · review required' : 'Identified', seconds: Number(result.elapsed_seconds), note: `${countText}. ${result.decision.reason || ''} ${routingNotes} ${evidenceNotes}`.trim() });
     setText('#live-destination', destinationNames[result.decision.category]);
     setText('#live-system-label', result.decision.category === 'hold' ? 'Review needed' : result.decision.category === 'none' ? 'No item found' : 'Review suggestion');
     const actions = { WAIT: 'Wait · clear hand or movement', HOLD: 'Take it back', ALARM: 'Alarm · operator needed', ALERT: 'Remove / review item', FAULT: 'Hardware fault', IGNORE: 'No item', PEEL_PLAN: 'Peel plan · hardware pending' };
-    if (actions[result.decision.action]) setText('#live-system-label', actions[result.decision.action]);
+    if (actions[result.decision.action]) setText('#live-system-label', result.decision.alerts?.includes('review_item_count') ? 'Review item count · sorting paused' : actions[result.decision.action]);
     setText('#camera-frame-state', source === 'webcam' ? 'LIVE · CAPTURE RESULT' : 'PHOTO RESULT');
     setText('#live-vision-label', result.ai_available === false ? 'Tuas AI · unavailable / invalid answer' : 'Tuas AI · responding');
     setText('#model-connection-status', result.ai_available === false ? 'Fallback · no valid AI answer' : 'Verified this session');
-    setText('#photo-result-note', `${observation?.description || 'No valid AI identification.'} ${result.decision.reason} ${routingNotes} ${result.decision.rule ? 'Rule: ' + result.decision.rule + '. ' : ''}${result.decision.alerts?.length ? 'Alerts: ' + result.decision.alerts.join(', ') + '. ' : ''}Photo request: ${Number(result.elapsed_seconds).toFixed(2)} s. Advisory only; no motors moved.`);
+    setText('#photo-result-note', `${observation?.description || 'No valid AI identification.'} ${result.decision.reason} ${routingNotes} ${evidenceNotes} ${result.decision.rule ? 'Rule: ' + result.decision.rule + '. ' : ''}${result.decision.alerts?.length ? 'Alerts: ' + result.decision.alerts.join(', ') + '. ' : ''}Photo request: ${Number(result.elapsed_seconds).toFixed(2)} s. Advisory only; no motors moved.`);
     announce(`${observation ? 'Photo identified.' : 'General fallback.'} ${destinationNames[result.decision.category]}. ${result.decision.action || ''}`);
+    const movementBlock = source === 'webcam' ? webcam.motionReason(file) : 'Uploaded and sample photos are recognition tests only.';
+    if (movementBlock || !result.actuation_token) setText('#hardware-note', movementBlock || `${result.decision.action}: ${result.decision.reason}`);
     await controller.accept(result, () => source === 'webcam' && isCurrent() && webcam.motionCurrent(file), (status, detail) => {
       updateCapture(activity, { status, note: detail });
       setText('#live-system-label', status);
@@ -348,7 +370,7 @@ async function identifyPhoto(file, { source = 'upload', isCurrent = () => true, 
     });
   } catch (error) {
     if (!isCurrent()) { updateCapture(activity, { status: 'Discarded', destination: null, note: 'The capture was no longer current when the response arrived.' }); return; }
-    setText('#live-detected-item', '—'); setText('#live-destination', '—');
+    setText('#live-detected-item', '—'); setText('#live-detected-count', ''); setText('#live-destination', '—');
     updateCapture(activity, { status: 'Failed', destination: null, note: error.name === 'TimeoutError' ? 'Identification timed out.' : error.message });
     setText('#live-vision-label', 'Tuas AI · last request failed');
     setText('#model-connection-status', 'Last request failed');
@@ -368,13 +390,13 @@ $('#clear-photo').addEventListener('click', () => {
   $('#live-photo').removeAttribute('src'); $('#live-photo').hidden = true;
   $('.live-camera-stage').classList.remove('has-photo');
   $('#clear-photo').hidden = true; $('#change-photo').hidden = true; $('#photo-result-note').hidden = true;
-  setText('#live-detected-item', '—'); setText('#live-destination', '—'); setText('#live-system-label', 'Awaiting photo');
+  setText('#live-detected-item', '—'); setText('#live-detected-count', ''); setText('#live-destination', '—'); setText('#live-system-label', 'Awaiting photo');
   setText('#camera-source-status', 'Photo test'); setText('#camera-frame-state', 'NO PHOTO');
 });
 
 function clearRecognitionResult() {
   controller?.clear();
-  setText('#live-detected-item', '—'); setText('#live-destination', '—');
+  setText('#live-detected-item', '—'); setText('#live-detected-count', ''); setText('#live-destination', '—');
   setText('#live-system-label', webcam?.active() ? 'Camera test' : 'Awaiting photo');
   $('#photo-result-note').hidden = true;
   $('#photo-result-note').classList.remove('is-error');

@@ -10,6 +10,7 @@ const messages = {
   settling: 'Item detected. Waiting for it to stay still…',
   captured: 'Capture ready.', identifying: 'Capture ready · identifying with Tuas…',
   'wait-clear': 'Remove the item to get ready for the next one.',
+  'review-clear': 'Clearance needs review. Remove any remaining item. If the area is empty, save a new empty view. Capture now is available for manual review.',
   'scene-changed': 'Large scene change. Check the camera or save a new empty view.',
   paused: 'Detection paused. The camera preview stays on.',
 };
@@ -20,7 +21,7 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
   const context = sample.getContext('2d', { willReadFrequently: true });
   const detector = new ItemDetector();
   let stream = null, opening = false, generation = 0, timer = null;
-  let roi = { x: .25, y: .25, width: .5, height: .5 }, drag = null;
+  let roi = { x: .075, y: .075, width: .85, height: .85 }, drag = null;
   let lastVideoTime = -1, lastLiveAt = 0, captureFile = null, captureURL = null;
   let captureFrame = null, captureValid = false, invalidSince = null, identifying = false;
   let captureIsAutomatic = false;
@@ -50,6 +51,7 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
     $('#auto-identify').disabled = busy;
     $('#roi-size').disabled = busy;
     $('#detection-sensitivity').disabled = busy;
+    $('#minimum-item-area').disabled = busy;
     $('#pause-detection').textContent = detector.paused ? 'Resume detection' : 'Pause detection';
     $('#pause-detection').setAttribute('aria-pressed', String(detector.paused));
     // Switching sources is explicit: uploads release the camera first.
@@ -119,9 +121,18 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
     drawROI(); resetCalibration();
   });
   $('#detection-sensitivity').addEventListener('change', event => {
-    const presets = { normal: [.025, 24], sensitive: [.012, 18], steady: [.05, 32] };
+    const presets = { normal: [.012, 24], sensitive: [.008, 18], steady: [.025, 32] };
     const [min, threshold] = presets[event.target.value];
     Object.assign(detector.options, { minOccupancy: min, clearOccupancy: min * .45, pixelThreshold: threshold });
+    $('#minimum-item-area').value = String(min * 100);
+    resetCalibration();
+  });
+  $('#minimum-item-area').addEventListener('change', event => {
+    const percent = Number(event.target.value);
+    if (!Number.isFinite(percent) || percent < .5 || percent > 10) {
+      event.target.value = String(detector.options.minOccupancy * 100); return;
+    }
+    Object.assign(detector.options, { minOccupancy: percent / 100, clearOccupancy: percent / 100 * .45 });
     resetCalibration();
   });
 
@@ -140,13 +151,21 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
       if (token === generation) { identifying = false; detector.finish(); refreshControls(); }
     }
   }
-  function motionCurrent(file) {
-    if (file !== captureFile || !active() || !captureValid || !captureIsAutomatic || hardwareCycle
-        || suspended || document.hidden || $('#camera').hidden || detector.paused || drag
-        || !detector.background || captureContext?.blob_count !== 1 || video.readyState < 2
-        || performance.now() - lastLiveAt > 800 || !captureFrame) return false;
-    return frameDifference(readFrame(), captureFrame, detector.options.pixelThreshold).fraction <= detector.options.maxMotion;
+  function motionReason(file) {
+    if (file !== captureFile || !captureValid) return 'The capture is no longer current. Wait for a new settled capture.';
+    if (!captureIsAutomatic) return 'Manual saved-photo review only. Live sorting needs a calibrated settled capture.';
+    if (!active() || suspended || document.hidden || $('#camera').hidden || detector.paused || drag || hardwareCycle)
+      return 'Live sorting is paused. Return to the active camera and use a fresh settled capture.';
+    if (!detector.background) return 'Save the empty tray view before live sorting.';
+    if (captureContext?.blob_count !== 1)
+      return `Camera detected ${captureContext?.blob_count ?? 'unknown'} separate regions. Sorting needs one isolated item; clear the tray and check the inspection area.`;
+    if (video.readyState < 2 || performance.now() - lastLiveAt > 800 || !captureFrame)
+      return 'Camera feed is not fresh. Reconnect the camera before sorting.';
+    if (frameDifference(readFrame(), captureFrame, detector.options.pixelThreshold).fraction > detector.options.maxMotion)
+      return 'The scene changed after capture. Wait for a new settled capture.';
+    return '';
   }
+  function motionCurrent(file) { return !motionReason(file); }
   function beginHardwareCycle() {
     hardwareCycle = true;
     // Consume the capture. Tray movement must never trigger a recapture.
@@ -181,6 +200,8 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
     captureContext = automatic && detector.background
       ? { blob_count: countForegroundBlobs(snapshot, detector.background, sample.width, detector.options.pixelThreshold) } : null;
     captureFile = new File([blob], 'camera-capture.jpg', { type: 'image/jpeg' });
+    console.info('[SortLah demo] capture triggered', { automatic, capture: captureSequence,
+      minimumArea: detector.options.minOccupancy, ...captureContext });
     onCapture(captureFile, automatic);
     $('#live-system-label').textContent = 'Capture ready';
     captureURL = URL.createObjectURL(captureFile); $('#webcam-capture').src = captureURL;
@@ -223,13 +244,14 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
       $('#change-meter').value = update.occupancy || 0; $('#motion-meter').value = update.motion || 0;
       $('#change-value').textContent = `${Math.round((update.occupancy || 0) * 100)}%`;
       $('#motion-value').textContent = `${Math.round((update.motion || 0) * 100)}%`;
-      roiBox.dataset.state = update.status;
-      if (update.status !== lastStatus) {
-        lastStatus = update.status; status(messages[update.status]);
+      const displayStatus = update.needsReference ? 'review-clear' : update.status;
+      roiBox.dataset.state = displayStatus;
+      if (displayStatus !== lastStatus) {
+        lastStatus = displayStatus; status(messages[displayStatus]);
         if (!isBusy() && !captureValid) {
           const labels = { ready: 'Waiting for an item', calibrating: 'Saving empty view', moving: 'Item moving', settling: 'Waiting for stillness',
             'wait-clear': 'Clear the area', 'scene-changed': 'Check the camera', paused: 'Detection paused', uncalibrated: 'Save an empty view' };
-          $('#live-system-label').textContent = labels[update.status] || 'Camera test';
+          $('#live-system-label').textContent = update.needsReference ? 'Review empty view' : labels[update.status] || 'Camera test';
         }
         refreshControls();
       }
@@ -284,7 +306,7 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
     }
   }
   function stop({ message = true } = {}) {
-    document.dispatchEvent(new Event('sortlah:camera-stopped'));
+    if (active() || opening || scanning) document.dispatchEvent(new Event('sortlah:camera-stopped'));
     generation++; opening = false; scanning = false; recapturePending = false; recapturesUsed = 0; clearTimeout(timer); timer = null;
     const old = stream; stream = null; old?.getTracks().forEach(track => track.stop());
     video.srcObject = null; video.hidden = true; surface.hidden = true;
@@ -372,5 +394,5 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
   window.addEventListener('pagehide', () => stop({ message: false }));
   navigator.mediaDevices?.addEventListener('devicechange', () => void listCameras().catch(() => {}));
   drawROI(); refreshControls();
-  return { stop, refreshControls, active, motionCurrent, beginHardwareCycle, endHardwareCycle };
+  return { stop, refreshControls, active, motionCurrent, motionReason, beginHardwareCycle, endHardwareCycle };
 }

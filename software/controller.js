@@ -24,7 +24,7 @@ export function mountController({ toast, onCycleStart, onCycleEnd }) {
     $('#controller-port').disabled = state.connected || changing;
     $('#controller-stop').disabled = !state.connected;
     $('#auto-sort').disabled = !state.connected || Boolean(state.fault);
-    if (!state.connected || state.fault) $('#auto-sort').checked = false;
+    if (state.fault) $('#auto-sort').checked = false;
     $('#sort-live-result').disabled = moving || !state.ready || !latest || Date.now() > latest.expires || !latest.isCurrent();
     if (state.fault) note(state.fault);
   }
@@ -33,7 +33,11 @@ export function mountController({ toast, onCycleStart, onCycleEnd }) {
     polling = true;
     try {
       const result = await request('');
-      if (state.session !== result.session) latest = null;
+      if (state.connected && !result.connected) $('#auto-sort').checked = false;
+      if (state.session !== result.session) {
+        latest = null;
+        if (result.connected && !result.fault) note('USB connected. Waiting for fresh sensor state; automatic sorting uses only new settled captures.');
+      }
       state = result;
       if (ports || !$('#controller-port').options.length) {
         const select = $('#controller-port'), previous = select.value;
@@ -41,7 +45,11 @@ export function mountController({ toast, onCycleStart, onCycleEnd }) {
         if ([...select.options].some(o => o.value === previous)) select.value = previous;
       }
       render();
+      // A fresh decision may have arrived while IR was blocked. Execute it
+      // once ready, only if its ticket and live scene are still current.
+      if ($('#auto-sort').checked && latest && state.ready && !moving) void submit();
     } catch {
+      if (state.connected || moving) $('#auto-sort').checked = false;
       state = { connected: false, ready: false }; latest = null; render();
       note('Controller service unavailable. Restart the local Python server.');
     } finally { polling = false; }
@@ -110,14 +118,14 @@ export function mountController({ toast, onCycleStart, onCycleEnd }) {
       : 'Automatic sorting off. Identify a new settled capture, then click Sort live result.');
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { $('#auto-sort').checked = false; latest = null; render(); }
+    if (document.hidden && $('#webcam-video').srcObject) { $('#auto-sort').checked = false; latest = null; render(); }
   });
   document.addEventListener('sortlah:camera-stopped', () => {
     $('#auto-sort').checked = false; latest = null; render();
     if (moving) void request('/stop', {}).catch(() => {});
   });
   document.addEventListener('sortlah:viewchange', () => {
-    if ($('#camera').hidden) { $('#auto-sort').checked = false; latest = null; render(); }
+    if ($('#camera').hidden && $('#webcam-video').srcObject) { $('#auto-sort').checked = false; latest = null; render(); }
   });
   void refresh({ ports: true });
   setInterval(() => void refresh(), 800);

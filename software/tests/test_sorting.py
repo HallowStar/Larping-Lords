@@ -4,7 +4,7 @@ from sorting import SortingContext, plan_sort, post_sort_plan
 
 def obs(*kinds, **extra):
     return dict(item_count=len(kinds), scene='empty' if not kinds else 'single_item' if len(kinds)==1 else 'multiple_items',
-                items=[dict(kind=k, empty_visible=True, clean_dry_visible=True) for k in kinds], **extra)
+                items=[dict(kind=k, empty_visible=True, clean_dry_visible=True, **(dict(item_type='metal_drink_can', deposit_mark='visible', barcode='readable', condition='appears_empty_or_clean') if k == 'beverage_can' else {})) for k in kinds], **extra)
 
 
 class SortingRulesTests(unittest.TestCase):
@@ -18,14 +18,14 @@ class SortingRulesTests(unittest.TestCase):
         self.assertEqual(plan_sort(x, SortingContext(servo_fault=True))['rule'], 'valuable')
 
     def test_single_routes_and_evidence(self):
-        for kind, category in [('tissue','general'),('wrapper','general'),('paper','recyclables'),('other_plastic','recyclables'),('beverage_can','deposit')]:
+        for kind, category in [('tissue','general'),('wrapper','general'),('paper','recyclables'),('other_plastic','general'),('beverage_can','deposit')]:
             result=plan_sort(obs(kind)); self.assertEqual(result['category'],category)
             self.assertFalse(result['hardware_command_sent']);self.assertFalse(result['deposit_eligibility_verified'])
-        x=obs('beverage_can');x['items'][0]['empty_visible']=False
-        self.assertEqual(plan_sort(x)['category'],'general')
+        x=obs('beverage_can');x['items'][0].update(empty_visible=False, condition='unclear')
+        self.assertEqual(plan_sort(x)['category'],'deposit')
         x=obs('paper');x['items'][0]['clean_dry_visible']=False
-        self.assertEqual(plan_sort(x)['category'],'general')
-        for flag in ['liquid_visible','food_visible','visibly_contaminated','uncertain']:
+        self.assertEqual(plan_sort(x)['category'],'recyclables')
+        for flag in ['uncertain']:
             x=obs('beverage_can');x['items'][0][flag]=True
             self.assertEqual(plan_sort(x)['category'],'general')
 
@@ -33,13 +33,13 @@ class SortingRulesTests(unittest.TestCase):
         x=plan_sort(obs('tissue',hand_visible=True))
         self.assertEqual((x['category'],x['action']),('general','WAIT'))
 
-    def test_rigid_plastic_routes_with_specific_evidence_reasons(self):
+    def test_legacy_unspecified_plastic_uses_general_under_demo_policy(self):
         x = obs('other_plastic')
-        self.assertEqual(plan_sort(x)['category'], 'recyclables')
+        self.assertEqual(plan_sort(x)['category'], 'general')
         x['items'][0]['clean_dry_visible'] = False
         missing = plan_sort(x)
         self.assertEqual(missing['category'], 'general')
-        self.assertIn('not visually established', missing['item_routing'][0]['reasons'][0])
+        self.assertTrue(missing['item_routing'][0]['reasons'])
         for flag in ['liquid_visible', 'food_visible', 'visibly_contaminated', 'uncertain']:
             x = obs('other_plastic'); x['items'][0][flag] = True
             blocked = plan_sort(x)
@@ -48,7 +48,7 @@ class SortingRulesTests(unittest.TestCase):
         x = obs('other_plastic', visibly_contaminated=True)
         conflict = plan_sort(x)
         self.assertEqual(conflict['item_routing'][0]['category'], 'general')
-        self.assertIn('Scene-level', conflict['item_routing'][0]['reasons'][0])
+        self.assertIn('outside', conflict['item_routing'][0]['reasons'][0])
 
     def test_actual_phone_still_holds_even_if_it_looks_clean(self):
         decision = plan_sort(obs('phone'))
@@ -95,3 +95,14 @@ class SortingRulesTests(unittest.TestCase):
         self.assertEqual(post_sort_plan(tray_empty=False)['shakes_remaining'],2)
         self.assertEqual(post_sort_plan(tray_empty=False,shakes_done=2)['action'],'ALERT')
         self.assertEqual(post_sort_plan(tray_empty=True)['action'],'COMPLETE')
+
+    def test_added_container_kinds_use_recyclables(self):
+        for kind in ['glass_container', 'beverage_carton', 'metal_container']:
+            x = obs(kind)
+            self.assertEqual(plan_sort(x)['category'], 'recyclables')
+            x['items'][0]['clean_dry_visible'] = False
+            self.assertEqual(plan_sort(x)['category'], 'recyclables')
+            x['items'][0].update(clean_dry_visible=True, liquid_visible=True)
+            self.assertEqual(plan_sort(x)['category'], 'recyclables')
+        self.assertEqual(plan_sort(obs('food_cup'))['category'], 'general')
+        self.assertEqual(plan_sort(obs('metal_container', hazard_visible=True))['action'], 'ALERT')

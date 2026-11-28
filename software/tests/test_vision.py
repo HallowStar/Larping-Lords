@@ -25,6 +25,7 @@ def observation(**updates):
     result.update(updates)
     if result['item_count'] == 1:
         result['items'] = [ItemObservation(kind=result['primary_item'], empty_visible=True, clean_dry_visible=True,
+                                          **(dict(item_type='metal_drink_can' if result['primary_item']=='beverage_can' else 'single_use_plastic_drink_bottle', deposit_mark='visible', barcode='readable', condition='appears_empty_or_clean') if result['primary_item'] in {'beverage_can','plastic_drink_bottle'} else {}),
                                           uncertain=result['uncertain'], liquid_visible=result['liquid_visible'], visibly_contaminated=result['visibly_contaminated'])]
     return Observation(**result)
 
@@ -105,7 +106,7 @@ class VisionTests(unittest.TestCase):
             self.assertFalse(result['deposit_eligibility_verified'])
             self.assertTrue(result['advisory_only'])
         self.assertEqual(suggest_destination(observation(primary_item='beverage_can', crushed_or_damaged=True))['category'], 'deposit')
-        self.assertEqual(suggest_destination(observation(primary_item='paper', visibly_contaminated=True))['category'], 'general')
+        self.assertEqual(suggest_destination(observation(primary_item='paper', visibly_contaminated=True))['category'], 'recyclables')
 
 
 class QuietHandler(Handler):

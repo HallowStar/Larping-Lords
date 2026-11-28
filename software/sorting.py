@@ -14,35 +14,25 @@ class SortingContext(BaseModel):
     recyclables_full: bool | None = None
 
 
+DEPOSIT_TYPES = frozenset({'single_use_plastic_drink_bottle', 'metal_drink_can'})
+RECYCLABLE_TYPES = frozenset({'reusable_plastic_bottle', 'paper', 'cardboard', 'glass_container',
+                              'metal_food_container', 'rigid_plastic_container', 'household_plastic_bottle', 'beverage_carton'})
+LEGACY_TYPES = {'beverage_can': 'metal_drink_can', 'plastic_drink_bottle': 'single_use_plastic_drink_bottle',
+                'paper': 'paper', 'cardboard': 'cardboard', 'glass_bottle': 'glass_container',
+                'glass_container': 'glass_container', 'metal_container': 'metal_food_container', 'beverage_carton': 'beverage_carton'}
+
+
 def item_route(item):
-    """Explain the evidence gate as well as the destination."""
+    """Demo destination follows the identified type, not appearance/contents."""
     kind = item['kind']
-    reasons = [reason for flag, reason in (
-        ('uncertain', 'Material, identity or condition is uncertain.'),
-        ('liquid_visible', 'Liquid is visible.'),
-        ('food_visible', 'Food residue is visible.'),
-        ('visibly_contaminated', 'Visible contamination prevents a clean recycling route.'),
-    ) if item.get(flag)]
-    if item.get('uncertain') and item.get('uncertainty_reason'):
-        reasons.append(item['uncertainty_reason'])
-    category = 'general'
-    if reasons:
-        return dict(kind=kind, category=category, reasons=reasons)
-    if kind in {'beverage_can', 'plastic_drink_bottle'}:
-        if item.get('empty_visible'):
-            category = 'deposit'
-            reasons = ['Drink container visibly appears empty; deposit eligibility is unverified.']
-        else:
-            reasons = ['An empty drink container was not visually established.']
-    elif kind in {'paper', 'cardboard', 'glass_bottle', 'other_plastic'}:
-        if item.get('clean_dry_visible'):
-            category = 'recyclables'
-            reasons = ['Recyclable material appears clean and dry under the project rules.']
-        else:
-            reasons = ['A clean, dry condition was not visually established.']
-    else:
-        reasons = ['This item type uses General unless an earlier hold or alert rule applies.']
-    return dict(kind=kind, category=category, reasons=reasons)
+    label = item.get('item_type') or LEGACY_TYPES.get(kind, 'unknown')
+    if item.get('uncertain'):
+        return dict(kind=kind, category='general', reasons=[
+            'Item identity or safe handling is uncertain.', item.get('uncertainty_reason') or 'Review the object identity.'])
+    category = 'deposit' if label in DEPOSIT_TYPES else 'recyclables' if label in RECYCLABLE_TYPES else 'general'
+    return dict(kind=kind, category=category, reasons=[
+        'Demo type-based route; cleanliness, contents, deposit mark and barcode do not affect the category.'
+        if category != 'general' else 'Item type is outside the Deposit and Recyclables lists; General.'])
 
 
 def item_bin(item):
@@ -62,11 +52,6 @@ def plan_sort(observation, context=None, *, ai_available=True):
                       visibly_contaminated=obs.get('visibly_contaminated', False))]
     item_routing = [item_route(item) for item in items]
     routes = [item['category'] for item in item_routing]
-    if obs.get('liquid_visible') or obs.get('visibly_contaminated'):
-        # Conflicting global/per-item evidence must not enter a clean stream.
-        routes = ['general'] * len(items)
-        for item in item_routing:
-            item.update(category='general', reasons=['Scene-level liquid or contamination overrides the item evidence.'])
     n = max(ctx.blob_count or 0, obs.get('item_count', 0))
 
     def result(rule, category, action, reason, alerts=None, **extra):
@@ -102,12 +87,18 @@ def plan_sort(observation, context=None, *, ai_available=True):
     if obs.get('uncertain') or obs.get('scene') == 'uncertain' or len(items) != obs.get('item_count'):
         detail = ' ' + obs['uncertainty_reason'] if obs.get('uncertainty_reason') else ''
         return full_check('general', 'uncertain', 'Uncertain or incomplete item observations; blueprint fallback is General.' + detail)
+    if ctx.blob_count is not None and ctx.blob_count != obs.get('item_count', 0):
+        # Region counts gate movement, not material classification. Shadows and
+        # fragmented foreground can create extra regions; overlapping items can
+        # create too few. Neither proves a different waste category.
+        category = routes[0] if routes and len(set(routes)) == 1 else 'hold'
+        rule = 'overlap' if ctx.blob_count < obs.get('item_count', 0) and len(items) > 1 else 'count_mismatch'
+        return result(rule, category, 'WAIT',
+                      f'Camera detected {ctx.blob_count} regions; DeepSeek identified {obs.get("item_count", 0)} items. '
+                      'Classification retained; sorting paused. Isolate one item, check the inspection area and take a fresh capture.',
+                      ['review_item_count'])
     if len(set(routes)) == 1 and len(items) == n:
         return full_check(routes[0], 'same_bin', 'All observed items have the same destination.')
-    if ctx.blob_count is not None and ctx.blob_count < obs.get('item_count', 0):
-        return full_check('general', 'overlap', 'Fewer local regions than AI items; mixed load may overlap.')
-    if n != len(items):
-        return full_check('general', 'count_mismatch', 'Local regions and item observations disagree; General fallback.')
     if 'deposit' not in routes:
         return full_check('general', 'mixed_no_container', 'Mixed destinations without an eligible container; General fallback.')
     if ctx.deposit_full:

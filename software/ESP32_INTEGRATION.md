@@ -22,12 +22,12 @@ The old sketch reports HAND only on changes. Reupload the updated sketch: the br
 
 ## First sort
 
-1. Leave **Auto sort live items** off. Place one item on the tray and move your hand clear of the IR sensor and camera inspection area.
+1. For a manual first check, uncheck **Auto sort live items** (automatic operation is selected by default). Place one item on the tray and move your hand clear of the IR sensor and camera inspection area.
 2. Wait for the settled automatic capture. Click **Identify capture** (or enable **Auto identify with Tuas**).
 3. Review the destination, then click **Sort live result** while that same item remains still. The button is enabled only for a current, calibrated, single-region capture with an accepted single-item SORT decision and a ready controller.
 4. Wait for the firmware completion reply. Activity records **Movement complete**. The detector then waits for a sustained clear view before rearming. If an item sticks, remove it; there is no automatic shake sequence.
 
-For subsequent automatic operation, enable **Auto identify with Tuas** and **Auto sort live items**. These are separate controls. Enabling Auto sort never executes an old result. It switches off on a controller fault, disconnection, stopping the camera, leaving Camera, or hiding the page.
+For subsequent automatic operation, enable **Auto identify with Tuas** and **Auto sort live items**. Both controls are selected by default on a new page. Initial USB connection, camera start and an explicitly saved empty reference are still required. Enabling Auto sort never executes an old result. It switches off on a controller fault, disconnection, stopping the camera, leaving Camera, or hiding the page.
 
 Uploaded photos, sample images and **Capture now** saved photos are recognition tests, even with USB connected. They cannot prove that the saved item is still on the tray. Physical sorting uses the calibrated settled captures. Mixed loads, hands, valuables, alarms, hazards, missing/invalid AI answers and peel plans do not receive movement tickets. Uncertain but valid single-item SORT results can still route to General under the existing rules.
 
@@ -74,3 +74,13 @@ The hardware tests cover routing, one command at a time, exact completion, IR fr
 Verified on 28 November 2026: **37 Python tests, 20 JavaScript tests and 27 browser checks passed**. JavaScript syntax checks passed. Browser evidence is saved to `outputs/webcam-browser-tests.json`; camera screenshots are in `shots/esp32-camera-test.png` and `shots/webcam-test-1440.png`. The local server is running with USB disconnected.
 
 Physical acceptance is still needed: test each destination with a small item, IR blockage before and during movement, Stop, a stuck item, USB unplug/reset and rearming after clearance. No ESP32 serial port was present during development, and the Arduino toolchain was unavailable, so the updated sketch has not been compiled or flashed here.
+
+## Demo automatic defaults
+
+The operator page selects Auto identify and Auto sort by default. Opening the page does not access the camera or move servos: connect USB, start the desired camera, position it over the empty tray and save the empty reference first. Each new stable single-item scene is then captured, identified and sorted automatically when the IR/controller checks allow it. A fresh unchanged decision can wait briefly for IR to clear and then execute; expired or changed captures cannot. Stop, controller faults/disconnection, leaving a running camera page or stopping/changing camera disarm sorting and require deliberate resumption.
+
+Manual Capture now, Identify capture and Sort live result remain available for review/recovery. Uploaded and saved manual photos remain recognition-only; they never gain automatic movement permission. A live sort still needs a current calibrated capture.
+
+Clearance now compensates bounded global exposure/contrast changes when the background has sufficient texture. It still will not learn a stationary item as an empty tray. If an unresolved change persists after a cycle, the page explicitly requests clearance review instead of silently claiming ready. If the tray is genuinely empty but the camera/background changed, save a fresh empty view. Fixed camera mounting, steady lighting and a complete physical rehearsal remain necessary.
+
+Demo-default verification on 28 November 2026: 41 Python tests, 22 JavaScript tests and 31 synthetic browser checks passed, including default selections, retaining the selection through the first USB connection/camera start, two-item rearming, no repeat on an uncleared item, interruption disarming and a fresh pending decision executing once IR clears. The latest v6 prompt was exercised via HTTP with a tissue fixture and returned General/SORT with no movement ticket for the uploaded photo. These software checks do not replace a physical rehearsal with the final camera, lighting and mechanism. The ESP32 was unavailable for USB testing during this defaults update.
