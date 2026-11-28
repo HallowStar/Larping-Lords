@@ -17,6 +17,15 @@ from ezdxf.fonts import fonts
 T = 3.0            # wood / acrylic thickness (mm). Change to 5.0 if you get 5 mm sheets.
 KERF = 0.25        # makes notches this much narrower so finger joints are snug. Raise if loose. (0.15 tested loose, 28 Nov)
 KERF_TEST_VALUES = (0.20, 0.25, 0.30, 0.35)   # pairs in joint_test_tightness_set.dxf
+# Laser sheets in cutting order (same parts, same sizes; only grouped by priority).
+# 1 = the working demo (tray in WOOD: opaque and lighter for the servo), 2 = the open-front body, 3 = only if time allows.
+PRIORITY_GROUPS = [
+    ("1_CORE_wood",       ["base", "divider_full", "divider_half", "tray_round"]),
+    ("2_BODY_wood",       ["back", "side_left", "side_right", "ceiling", "front_top_strip", "front_lip_strip"]),
+    ("3_OPTIONAL_wood",   ["lid"]),
+    ("3_OPTIONAL_acrylic", ["door_clear", "funnel_front", "funnel_back", "funnel_left", "funnel_right",
+                            "sign_deposit", "sign_recyclables", "sign_general"]),
+]
 SHEET_W, SHEET_H = 980.0, 680.0   # laser bed / sheet size for the layout files
 
 W = 330.0          # outer width  (left-right)
@@ -239,12 +248,7 @@ def make_parts():
     tray = Part("tray_round", "acrylic")
     r = TRAY_D / 2
     tray.circles.append((r, r, r, "CUT"))
-    pitch = 8.0
-    for i in range(-15, 16):
-        for j in range(-15, 16):
-            x, y = r + i * pitch, r + j * pitch
-            if math.hypot(x - r, y - r) < r - 6:
-                tray.circles.append((x, y, 0.7, "ENGRAVE"))
+    # (no dot grid: it served no purpose and cost laser time; the camera side of the tray stays plain)
     # glue outlines for the two cradle cheeks (axis runs along x through the centre)
     a0, a1 = -16 - TURN_X_OFFSET, 0 - TURN_X_OFFSET        # cheek A pad
     b0, b1 = 41.5 - TURN_X_OFFSET, 56.0 - TURN_X_OFFSET    # cheek B pad
@@ -278,10 +282,10 @@ def make_parts():
     return parts
 
 
-def layout(parts, material):
-    """Simple shelf packing onto SHEET_W x SHEET_H sheets (5 mm gaps)."""
+def layout(items):
+    """Simple shelf packing onto SHEET_W x SHEET_H sheets (6 mm gaps)."""
     gap = 6.0
-    items = [p for p in parts if p.material == material and not p.name.startswith("joint_test")]
+    items = list(items)
     items.sort(key=lambda p: -((p.bbox()[2] - p.bbox()[0]) * (p.bbox()[3] - p.bbox()[1])))
     sheets = []   # each: {"shelves": [[y, h, x_used]], "next_y": float, "items": [...]}
     for p in items:
@@ -336,15 +340,23 @@ if __name__ == "__main__":
             pc.draw(msp, j * 55, row * 85)
     KERF = main_kerf
     doc.saveas(OUT / "joint_test_tightness_set.dxf")
+    # sheets in CUTTING ORDER: everything the working demo needs comes off the laser first
+    by_name = {p.name: p for p in parts if not p.name.startswith("joint_test")}
+    assigned = [n for _, names in PRIORITY_GROUPS for n in names]
+    missing = sorted(set(by_name) - set(assigned)); extra = sorted(set(assigned) - set(by_name))
+    dup = sorted({n for n in assigned if assigned.count(n) > 1})
+    if missing or extra or dup:
+        raise SystemExit(f"PRIORITY_GROUPS wrong: missing {missing}, unknown {extra}, twice {dup}")
     summary = []
-    for material in ("wood", "acrylic"):
-        for i, sheet in enumerate(layout(parts, material), 1):
+    for group, names in PRIORITY_GROUPS:
+        sheets = layout([by_name[n] for n in names])
+        for i, sheet in enumerate(sheets, 1):
             doc = new_doc(); msp = doc.modelspace()
             msp.add_lwpolyline(rect(0, 0, SHEET_W, SHEET_H), close=True, dxfattribs={"layer": "ENGRAVE", "linetype": "DASHED"})
             for p, x, y, rot in sheet:
                 q = rotated(p) if rot else p
                 bx0, by0, _, _ = q.bbox(); q.draw(msp, x - bx0, y - by0)
-            fn = f"SHEET_{material}_{i}.dxf"; doc.saveas(OUT / fn)
+            fn = f"SHEET_{group}" + (f"_{i}" if len(sheets) > 1 else "") + ".dxf"; doc.saveas(OUT / fn)
             summary.append(f"{fn}: " + ", ".join(p.name for p, *_ in sheet))
     print(f"T={T}  H={H}  tray underside {TRAY_DEPTH:.0f} mm from top, divider height {DIV_H:.0f} mm, door {W:.0f} x {DOOR_H:.0f}")
     print("\n".join(summary))

@@ -39,12 +39,15 @@ If `git pull` complains that your local changes would be overwritten, you edited
 3. Also needed: the servo's own small screws and the hot glue gun. The pivot is the printed `5_pivot_pin`: push it through `3b` into the bracket's slot and hot-glue it to the bracket only (the tray must still turn on it).
 4. Use the **straight two-sided** white servo arm (not the cross) for the tray cradle.
 
-## Giolin: laser cutting
-1. **Cut `joint_test_A` + `joint_test_B` first** (scrap wood; see `cad/previews/joint_test_guide.png`). If the finger joints are loose or too tight, tell Steven: only one number (`KERF`) needs changing.
-2. Then cut the `SHEET_*.dxf` files, one per sheet. Red = **CUT**, blue = **ENGRAVE** (light). Wood is 3 sheets of 980 × 680 (the third holds only the lid, so an offcut works); acrylic is 1 sheet.
-3. **Cut the tray from opaque (white or coloured) acrylic, not clear.** The camera must see a plain background, not the bins below. If you only get clear acrylic, glue white paper under it.
-4. The engraved lines show where to glue things inside (ceiling, funnel, divider top). The engraved side faces **inward**.
-5. Different sheets? Tell Steven the thickness and size; the files can be regenerated quickly.
+## Giolin: laser cutting (3 mm, fit tested: KERF 0.25)
+Cut the sheets **in this order**. Each one is 980 × 680 mm. Red = **CUT**, blue = **ENGRAVE** (light).
+1. `SHEET_1_CORE_wood.dxf`: base, both dividers and the **tray (in wood)**. This is everything the working demo needs, so it goes first.
+2. `SHEET_2_BODY_wood_1.dxf` and `SHEET_2_BODY_wood_2.dxf`: back, both sides, ceiling (camera hole), front strips. This is the open-front body.
+3. Only if there is time: `SHEET_3_OPTIONAL_wood.dxf` (lid) and `SHEET_3_OPTIONAL_acrylic.dxf` (funnel, door, signs).
+
+- The tray is wood on purpose: opaque for the camera and lighter for the servo. Its engraved side faces **down** (the cheeks are glued there).
+- On the walls, the engraved lines show where things are glued and face **inward**.
+- The single-part files (`base.dxf`, `tray_round.dxf`, ...) are copies for recutting one broken part. Don't send them with the sheets.
 
 ## Victor: ESP32
 1. Arduino IDE → Boards Manager → install **esp32 by Espressif Systems** (version 3.x or 4.x). Board: **ESP32S3 Dev Module**. Plug into the port marked **UART**.
