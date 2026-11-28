@@ -242,8 +242,10 @@ void handle(String line) {
   if (cmd == "SHAKE") { planShake(); startSequence("SHAKE"); return; }
   if (cmd == "ANGLE") {
     char which = arg.length() ? arg[0] : '?';
-    int deg = arg.substring(1).toInt();
-    if ((which == 'T' || which == 'R') && deg >= 0 && deg <= 180) {
+    String num = arg.substring(1); num.trim();
+    int deg = num.toInt();
+    bool isNum = num.length() > 0 && isDigit(num[0]);
+    if ((which == 'T' || which == 'R') && isNum && deg >= 0 && deg <= 180) {
       clearQueue(); push(which == 'T' ? ST_TILT : ST_TURN, deg); push(ST_DONE); startSequence("ANGLE"); return;
     }
     Serial.println("ERR ANGLE needs: ANGLE T <0-180> or ANGLE R <0-180>"); return;
