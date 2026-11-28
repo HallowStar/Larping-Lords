@@ -1,47 +1,56 @@
-# SortLah demo checks
+# SortLah live-demo checklist
 
-The vision model reports identity and visible evidence. Python selects the bin; the existing controller still owns movement permission and commands. No firmware, pin, calibration or hardware transport changes were made for this update.
+Use [README.md](README.md) for first-computer setup and the complete type list. Use [ESP32_INTEGRATION.md](ESP32_INTEGRATION.md) for USB commands and fault recovery.
 
-## Expected cases
+## Before the demo
 
-| Item | Evidence | Destination |
+- Pull the latest repository, install dependencies, configure the computer's own TUAS_API_KEY and start the backend. Do not copy/share credentials through Git.
+- Confirm the phone preview in Camo (if used), then select Camo Camera in SortLah. Fix the camera position, focus and lighting.
+- Connect the ESP32's UART USB port with a data cable. Close Arduino Serial Monitor/Plotter. Select the actual USB port in Connections and wait for Ready / IR clear.
+- Use 85% inspection area and Normal / 1.2% minimum area initially. Small items uses 0.8%; the numeric minimum supports 0.5–10%. Test the smallest object against empty-scene noise before lowering it further.
+- Remove every test object and hand from the outline. Save empty view once and wait for Ready. Never save a reference containing an item.
+- Check Auto identify and Auto sort; interruptions can disarm sorting. Keep the Camera tab active.
+
+## Expected demonstration
+
+| Item | Identified type | Destination |
 | --- | --- | --- |
-| Single-use plastic drink bottle | Recognisable disposable drink bottle; any contents/angle | Deposit |
-| Metal drink can, including Red Bull | Recognisable drink can; any contents/angle | Deposit |
-| Loosely crumpled printed half-sheet | Identified as paper/cardboard; any condition | Recyclables |
-| Chips packet, including shiny foil-lined packaging | Wrapper | General |
-| Reusable plastic drink bottle | Recognisable durable/refillable bottle | Recyclables |
-| MRT/transit card | Transit card | General |
+| Disposable water bottle | single_use_plastic_drink_bottle | Deposit |
+| Red Bull / other drink can | metal_drink_can | Deposit |
+| Printed/crumpled half-sheet | paper | Recyclables |
+| Reusable plastic drink bottle | reusable_plastic_bottle | Recyclables |
+| Glass bottle / jar | glass_container | Recyclables |
+| Food or biscuit tin | metal_food_container | Recyclables |
+| Rigid plastic food box / lid / tray | rigid_plastic_container | Recyclables |
+| Shampoo / detergent bottle | household_plastic_bottle | Recyclables |
+| Milk / juice carton | beverage_carton | Recyclables |
+| Chips packet / bag | snack_wrapper_or_plastic_bag | General |
+| Tissue / napkin | tissue_or_napkin | General |
+| MRT card | transit_card | General |
+| Ceramic mug | unknown, with actual item_name | General |
 
-For identified cans and drink bottles, contents/cleanliness, deposit marks and barcode visibility do not gate the demo destination. The model still reports those visible facts honestly. This is a type-based demo policy, not verified scheme eligibility. Paper/cardboard now route by type regardless of condition; unknowns, wrappers, bags, tissues and transit cards use General. Identity uncertainty and existing hand/hazard/valuable/multiple-item movement checks remain. Invalid API responses never receive an actuation token.
+These are type-based demo routes. Cleanliness, contents, barcode and deposit-mark visibility do not change the listed categories. Identity uncertainty defaults to General. Hands, hazards and valuables still block movement; e.g. scissors retain their name and General destination but trigger a sharp-object review.
 
-## Camera calibration and automatic capture
+## Physical rehearsal — still required
 
-1. Start the app and select the existing phone camera. Fix its position, focus and lighting. Close Arduino Serial Monitor before connecting the web app to USB.
-2. Clear the outlined inspection area. In **Detection settings**, use the default **Normal** setting (85% inspection area, 1.2% minimum changed area); choose **Small items** for a 0.8% minimum, then **Save empty view** once. The default Normal preset is 1.2%; the minimum is also editable from 0.5–10% in the existing settings.
-3. Watch **Area changed** while the tray is empty, then with the crumpled half-sheet. Set minimum area above empty-tray noise and below the paper's changed area. Save a fresh empty view after changing settings or moving the camera/outline. Below-threshold paper is treated as an empty tray, regardless of visible motion.
-4. Enable Auto identify and Auto sort after any fault/disconnect has disarmed them. Place one item and remove your hand. A stable item waits 1.4 seconds before capture, followed by variable API latency. Keep the item large enough and in focus to distinguish a disposable drink bottle, reusable bottle, can or wrapper; barcode and deposit-mark visibility do not affect the demo destination.
-5. Capture latches once per drop. The original empty reference is retained during sorting. After removal, a stable clear view (1 second plus capture cooldown) rearms. Remaining items or a changed background do not become a new empty reference automatically. If clearance needs review, inspect the tray/camera and recalibrate only when genuinely empty.
-6. Manual Capture now is a saved-photo identification fallback; it does not grant physical sorting permission.
+1. With Auto sort off, test a fresh live result for each of Deposit, Recyclables and General through Sort live result. Confirm both the actual servo motion and the bin reached. DONE replies do not prove physical delivery.
+2. Enable automation and run 3–5 drop/remove cycles per destination. Put down one item, remove your hand, let it settle, wait for completion, remove any remainder and wait for Ready before the next drop. Recalibration should not be needed per item.
+3. Verify that two physical items, a hand, a count mismatch and a controller fault prevent movement. Review counts explicitly: camera regions can include shadows or fragments and are not a guaranteed object count.
+4. Test Stop/recovery and USB reconnect on the real setup. Inspect the tray before retrying an uncertain movement. Reconnect/recalibrate/re-enable as required and obtain a fresh capture.
+5. If motors do not move despite DONE, resolve the physical power/wiring/PWM/mechanical issue before relying on the sorter. This remains an outstanding acceptance item from the development session.
 
-## Failure tracing
+## If capture gets stuck
 
-Browser console: `[SortLah demo] capture triggered` logs automatic/manual source, minimum area and region count. `[SortLah demo] DeepSeek label -> bin selected` logs label, condition, mark/barcode evidence, decision and image ID. The existing Activity log/export includes identification evidence and controller completion/failure. The backend console logs DeepSeek label -> Python bin, or invalid/unavailable answer. These do not prove physical motion or actual bin delivery.
+- **Clearance needs review:** remove hands and items; keep lighting and camera fixed. The saved empty reference is retained during rearming. Tiny isolated pixel noise is filtered, but substantial shadows/background changes can still prevent clearance. Recalibrate only when genuinely empty and the reference is wrong.
+- **Small item ignored:** check Area changed against Minimum item area; lower the threshold or tighten the outline, then recalibrate empty.
+- **Two regions / one AI item:** the recognised category is retained and sorting pauses for review. Isolate the complete item and reduce moving background/shadow changes. Do not force the count to one.
+- **Returned from another tab/view:** save a fresh empty view and check Auto sort. Keep the Camera tab active for the live run.
+- **Manual fallback:** Capture now → Identify capture tests the saved photo only; it does not move the tray.
 
-## Verification scope
+## Evidence and limits
 
-Automated tests cover all five requested demo items through mocked provider responses, JSON validation and Python routing; type-based container routes across all combinations of deposit mark/barcode/condition and scene-level liquid flags; conflicts, residue, hazards, hands and legacy responses. Synthetic-frame tests cover small stationary items, stillness, one capture per drop, and rearming after empty. Browser integration checks use fake video and a mock controller; no real motors are moved by the checks.
+Browser console logs capture triggered → DeepSeek label → Python bin. The Activity log shows object names, counts, evidence and movement outcomes; export CSV before refreshing if needed. Photos stay in browser session memory and are not included in CSV. The backend also logs labels and routing.
 
-Supplemental live API checks use existing sample photos (printed paper, noodle wrapper, plastic drink bottle). These are not photos of the exact demo objects. Results are in `outputs/demo-evidence-live-check.json` in the local running app. A single-use drink bottle without a verified deposit mark now uses Deposit under the updated demo policy. Earlier live-check artifacts record the previous stricter policy and are historical.
+Latest offline checks: 54 Python tests and 26 JavaScript tests passed. The synthetic browser flow passed 32 checks; later isolated-noise motion filtering was covered by JavaScript regression tests. Checks do not prove real-camera recognition accuracy or mechanical reliability. A live glass-bottle sample validated its added type; older sample reports use earlier policies and are historical. Local outputs/screenshots are ignored by Git and may not exist on a fresh clone.
 
-Still required before the demo: actual marked water bottle with its barcode in focus, actual crumpled paper, actual chips packet, reusable bottle and MRT card under the mounted camera; repeated drop/remove cycles; confirmation that each category physically reaches the correct bin. The previously reported nonmoving servos remain a separate unresolved physical issue; this software update does not fix or certify motor movement.
-
-Latest automated run: **49 Python tests, 23 JavaScript tests, 32 browser integration checks passed**. Earlier live API checks validated the label/output schema under the previous strict policy. Updated type-based routing is covered by automated fixtures, not a new physical demonstration.
-
-Count mismatch update: image-derived region count disagreement retains a uniform identified category (for example Recyclables for one reusable bottle) and returns WAIT / review_item_count. Mixed categories hold for review. No movement token is issued until a fresh capture satisfies the existing single-item checks. Extra regions may be shadows or real objects; this change does not merge or discard them. Regression suite: 51 Python tests passed.
-
-Current v10 lists: Deposit = metal_drink_can, single_use_plastic_drink_bottle. Recyclables = reusable_plastic_bottle, paper, cardboard. Other types default to General. Cleanliness, residue and contents do not change these type-based categories; actual identity uncertainty and hand/hazard/valuable/count checks remain. item_name carries the recognised object name independently of item_type: an unsupported ceramic mug uses unknown routing type, Ceramic mug display name, General category. Scissors similarly keep their name and General category with a sharp-hazard pause. Older condition-based notes and sample results above are historical. Latest regression run: 53 Python tests passed.
-
-Expanded v11 Recyclables list adds glass_container (glass bottles/jars), metal_food_container (food/biscuit tins), rigid_plastic_container (food boxes/lids/trays), household_plastic_bottle (shampoo/detergent bottles), and beverage_carton (milk/juice cartons). Conditions do not gate these demo categories; identity and hazard checks remain. Latest source defaults: 85% centred inspection area; Normal 1.2% minimum at pixel threshold 24; Small items 0.8% at threshold 18; Ignore more noise 2.5% at threshold 32. Numeric minimum remains adjustable from 0.5–10%. Save a genuinely empty reference after changing settings.
-
-Clearance noise update: presence/clearance occupancy now ignores tiny disconnected changed regions (fewer than 8 pixels at the 160x120 analysis resolution). This is much smaller than the minimum supported 0.5% item area (96 pixels). Region counting for movement still uses its original threshold. The explicitly saved reference remains unchanged during rearming. Synthetic checks cover scattered pixel noise, a coherent small item remaining in the tray, broad lighting drift and persistent local changes. This cannot eliminate false warnings caused by substantial shadows, a moved camera or a wrong reference; keep the Camera view active, lighting steady and the inspection area free of moving background props.
+The demonstration remains one item at a time. There is no automatic mixed-load separation, shake recovery, bin-fullness sensing or independent servo-position feedback.
