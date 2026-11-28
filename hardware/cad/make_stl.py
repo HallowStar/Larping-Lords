@@ -27,8 +27,10 @@ SHAFT_OFF = 6.0      # shaft centre -> nearest end of body
 HORN_FACE = 30.5     # body bottom -> outer face of the horn arm (horn fitted)
 HORN_LEN, HORN_W, HORN_RECESS = 36.0, 7.4, 2.0   # double-arm horn pocket
 
-M3 = 3.4             # M3 screw clearance hole
-PILOT = 1.8          # pilot hole for the small self-tapping servo screws
+M3 = 3.4             # M3 screw clearance hole (sensor clip only)
+PIN_D = 5.0          # printed pivot pin diameter (no M3 screw in the kit)
+PIN_HOLE = 5.6       # hole the pin passes through (cheek turns freely on it)
+PILOT = 2.1          # pilot hole for the small self-tapping servo screws (1.8 printed too tight)
 AXIS_Z = 29.0        # tilt axis height above bracket base bottom
 BASE_T = 5.0         # bracket base thickness
 PLATE_ABOVE_AXIS = 15.0  # tray underside height above the tilt axis
@@ -114,11 +116,11 @@ def make_bracket():
                 B(UP_X0, UP_X1, -8, 8, AXIS_Z + 6.5, AXIS_Z + 12))
     window = B(UP_X0 - 1, UP_X1 + 1, -(SERVO_W + FIT) / 2 - 0.1, (SERVO_W + FIT) / 2 + 0.1, BODY_Z0 - FIT / 2, BODY_Z1 + FIT / 2)
     tab_holes = [CX(UP_X0 - 1, UP_X1 + 1, 0, BODY_ZC + s * HOLE_SP / 2, PILOT / 2) for s in (-1, 1)]
-    # pin upright with a vertical M3 slot (lets you line the screw up with the servo shaft)
+    # pin upright with a vertical slot for the printed pivot pin (line it up with the servo shaft, then hot-glue)
     pin_low = B(PIN_X0, PIN_X1, -10, 10, BASE_T, AXIS_Z)
     pin_high = B(PIN_X0, PIN_X1, -7, 7, AXIS_Z - 1, AXIS_Z + 8)
-    pin_slot = U(B(PIN_X0 - 1, PIN_X1 + 1, -M3 / 2, M3 / 2, AXIS_Z - 3, AXIS_Z + 3),
-                 CX(PIN_X0 - 1, PIN_X1 + 1, 0, AXIS_Z - 3, M3 / 2), CX(PIN_X0 - 1, PIN_X1 + 1, 0, AXIS_Z + 3, M3 / 2))
+    pin_slot = U(B(PIN_X0 - 1, PIN_X1 + 1, -PIN_HOLE / 2, PIN_HOLE / 2, AXIS_Z - 2, AXIS_Z + 2),
+                 CX(PIN_X0 - 1, PIN_X1 + 1, 0, AXIS_Z - 2, PIN_HOLE / 2), CX(PIN_X0 - 1, PIN_X1 + 1, 0, AXIS_Z + 2, PIN_HOLE / 2))
     # underside: pocket for SG90 #2's double-arm horn + its centre screw head
     horn = stadium_x(TURN_X, 0, -1, HORN_RECESS, HORN_LEN, HORN_W)
     screw_head = CZ(TURN_X, 0, -1, HORN_RECESS + 2.0, 3.2)
@@ -139,8 +141,17 @@ def make_cheek_a():
 def make_cheek_b():
     web = B(CHEEK_B_X0, CHEEK_B_X1, -9, 9, AXIS_Z - 8, PLATE_Z - 3)
     pad = B(CHEEK_B_X0, CHEEK_B_X1 + 10.5, -15, 15, PLATE_Z - 3, PLATE_Z)
-    hole = CX(CHEEK_B_X0 - 1, CHEEK_B_X1 + 1, 0, AXIS_Z, M3 / 2)
+    hole = CX(CHEEK_B_X0 - 1, CHEEK_B_X1 + 1, 0, AXIS_Z, PIN_HOLE / 2)
     return D(U(web, pad), hole)
+
+
+# ---------------- part 5: PIVOT PIN (replaces the M3 screw; print 2, one spare) ----------------
+def make_pin():
+    """Pushed in from outside cheek B, through cheek B and the bracket's pin upright.
+    Hot-glue it to the upright; cheek B (and the tray) turns on it."""
+    shaft = CX(PIN_X0 - 2.0, CHEEK_B_X1 + 0.6, 0, AXIS_Z, PIN_D / 2)
+    head = CX(CHEEK_B_X1 + 0.6, CHEEK_B_X1 + 2.6, 0, AXIS_Z, 4.5)
+    return U(shaft, head)
 
 
 # ---------------- part 4: SENSOR CLIP (L-bracket, print 3) ----------------
@@ -165,7 +176,7 @@ def make_fit_test():
     window = B(-(SERVO_L + FIT) / 2, (SERVO_L + FIT) / 2, -(SERVO_W + FIT) / 2, (SERVO_W + FIT) / 2, -1, 5)
     holes = [CZ(s * HOLE_SP / 2, 0, -1, 5, PILOT / 2) for s in (-1, 1)]
     horn = B(-27.7 - 0.0, -27.7 + HORN_W, -HORN_LEN / 2 + 2, HORN_LEN / 2 - 2, 4 - HORN_RECESS, 5)  # partial horn pocket
-    m3 = CZ(26, 0, -1, 5, M3 / 2)
+    m3 = CZ(26, 0, -1, 5, PIN_HOLE / 2)
     sheet_slot = B(20 - (T_SHEET + FIT) / 2, 20 + (T_SHEET + FIT) / 2, 10, 21, -1, 5)
     return D(plate, window, *holes, horn, m3, sheet_slot)
 
@@ -176,6 +187,8 @@ def orient_for_print(m, name):
     if name == "cheek_a":   # recess face (x=0) down
         m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi / 2, [0, 1, 0]))
     if name == "cheek_b":   # outer web face down
+        m.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [0, 1, 0]))
+    if name == "5_pivot_pin":   # head down on the bed, shaft pointing up
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [0, 1, 0]))
     if name == "1_cap_collar":   # upside down: collar ring on the bed, legs up (no supports needed)
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
@@ -191,6 +204,7 @@ PARTS = {
     "3a_cradle_cheek_horn": make_cheek_a,
     "3b_cradle_cheek_pin": make_cheek_b,
     "4_sensor_clip": make_clip,
+    "5_pivot_pin": make_pin,
 }
 
 if __name__ == "__main__":

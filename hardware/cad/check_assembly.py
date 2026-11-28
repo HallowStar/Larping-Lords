@@ -49,7 +49,10 @@ def main():
     # place the cap under the bracket: collar top 0.5 mm below the bracket base
     cap.apply_translation([S.TURN_X, 0, -0.5 - (cap_top + 12.2)])
     servo1 = servo_dummy_lying()
-    fixed = {"bracket": bracket, "servo #1": servo1, "cap": cap}
+    pin = S.make_pin()
+    fixed = {"bracket": bracket, "servo #1": servo1, "cap": cap, "pivot pin": pin}
+    print("  pivot pin vs bracket overlap:", round(inter_vol(pin, bracket), 3), "mm3 (0 = pin passes the slot)")
+    print("  pivot pin vs servo #1 overlap:", round(inter_vol(pin, servo1), 3), "mm3")
     moving_parts = {"cheek A": S.make_cheek_a(), "cheek B": S.make_cheek_b(), "tray": tray()}
 
     print("Collision check (mm3 of overlap; 0 = clear):")

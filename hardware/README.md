@@ -30,9 +30,10 @@ If `git pull` complains that your local changes would be overwritten, you edited
 **No Git?** On the GitHub page click **Code → Download ZIP**. Download a fresh ZIP each time to get updates.
 
 ## Jaiou: 3D printing (Bambu P1S, PLA, 0.2 mm layers, 20 % infill)
-1. **Print `0_fit_test.stl` first** (about 10 min). Check that the servo drops into the window, the small screws bite, the M3 screw fits, and a 3 mm sheet fits the slot. If anything is tight, tell Steven so the size can be adjusted.
-2. Then print: `1_cap_collar` (supports: Auto, the only one that needs them), `2_tilt_bracket`, `3a_cradle_cheek_horn`, `3b_cradle_cheek_pin`, and `4_sensor_clip` ×3. The files are already in the right print orientation.
-3. Also needed: one M3 × 25 mm screw + 3 nuts (the pivot), and the servo's own small screws.
+1. **Print `0_fit_test.stl` first** (about 10 min). Check that the servo drops into the window, the small screws bite, and the straight servo arm sits in the groove. If anything is tight, tell Steven so the size can be adjusted.
+2. Then print: `1_cap_collar` (supports: Auto, the only one that needs them), `2_tilt_bracket`, `3a_cradle_cheek_horn`, `3b_cradle_cheek_pin`, `4_sensor_clip` ×3 and `5_pivot_pin` ×2 (one spare). The files are already in the right print orientation.
+3. Also needed: the servo's own small screws and the hot glue gun. The pivot is the printed `5_pivot_pin`: push it through `3b` into the bracket's slot and hot-glue it to the bracket only (the tray must still turn on it).
+4. Use the **straight two-sided** white servo arm (not the cross) for the tray cradle.
 
 ## Giolin: laser cutting
 1. **Cut `joint_test_A` + `joint_test_B` first** (scrap wood; see `cad/previews/joint_test_guide.png`). If the finger joints are loose or too tight, tell Steven: only one number (`KERF`) needs changing.
