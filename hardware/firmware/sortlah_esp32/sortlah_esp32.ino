@@ -15,6 +15,7 @@
 
   LAPTOP -> ESP32                         ESP32 -> LAPTOP
     PING                                    PONG            (also sent every second as a heartbeat)
+    STATUS                                  HAND 0|1, FLAME 0|1 (when enabled), PONG
     SORT D | SORT R | SORT G                DONE SORT D     (turn, tilt into the bin, level)
     PEEL                                    DONE PEEL       (slow tilt toward Deposit, max PEEL_MAX deg)
     STOP                                    DONE STOP       (level now, cancels anything)
@@ -211,6 +212,7 @@ bool setCfg(const String &key, int v) {
 }
 
 // ---------------- commands ----------------
+void serviceSensors(bool report);
 void handle(String line) {
   line.trim(); line.toUpperCase();
   if (!line.length()) return;
@@ -218,7 +220,7 @@ void handle(String line) {
   String cmd = sp < 0 ? line : line.substring(0, sp);
   String arg = sp < 0 ? "" : line.substring(sp + 1); arg.trim();
 
-  if (cmd == "PING") { Serial.println("PONG"); return; }
+  if (cmd == "PING" || cmd == "STATUS") { serviceSensors(true); Serial.println("PONG"); return; }
   if (cmd == "STOP") {                          // always allowed: go level now
     clearQueue(); push(ST_TILT, cfg.tiltLevel); push(ST_DONE); startSequence("STOP"); return;
   }
@@ -235,7 +237,9 @@ void handle(String line) {
   }
   // everything below moves the tray
   if (busy()) { Serial.println("ERR BUSY " + activeCmd); return; }
+  serviceSensors(false);
   if (hand) { Serial.println("LOCKED"); return; }
+  if (flameOn) { Serial.println("ERR FLAME"); return; }
   if (cmd == "SORT" && (arg == "D" || arg == "R" || arg == "G")) { planSort(arg[0]); startSequence("SORT " + arg); return; }
   if (cmd == "PEEL") { planPeel(); startSequence("PEEL"); return; }
   if (cmd == "LEVEL") { planLevel(); startSequence("LEVEL"); return; }
@@ -255,6 +259,23 @@ void handle(String line) {
 
 String inbuf;
 
+// Read inputs before accepting commands, and repeat their state every second.
+// A newly connected laptop must not guess that a silent IR sensor is clear.
+void serviceSensors(bool report) {
+  bool h = (digitalRead(PIN_HAND) == (cfg.handActiveLow ? LOW : HIGH));
+  if (h != hand) {
+    hand = h;
+    if (!hand) handClearSince = millis();
+    if (!busy()) setLed(hand ? 255 : 0, hand ? 0 : 255, 0);
+    Serial.printf("HAND %d\n", hand ? 1 : 0);
+  } else if (report) Serial.printf("HAND %d\n", hand ? 1 : 0);
+  if (cfg.flame) {
+    bool f = (digitalRead(PIN_FLAME) == (cfg.flameActiveLow ? LOW : HIGH));
+    if (f != flameOn || report) Serial.printf("FLAME %d\n", f ? 1 : 0);
+    flameOn = f;
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_HAND, INPUT_PULLUP);
@@ -272,26 +293,14 @@ void setup() {
 }
 
 void loop() {
+  serviceSensors(false);
   while (Serial.available()) {
     char c = Serial.read();
     if (c == '\n' || c == '\r') { if (inbuf.length()) handle(inbuf); inbuf = ""; }
     else if (inbuf.length() < 80) inbuf += c;
   }
 
-  bool h = (digitalRead(PIN_HAND) == (cfg.handActiveLow ? LOW : HIGH));
-  if (h != hand) {
-    hand = h;
-    Serial.printf("HAND %d\n", hand ? 1 : 0);
-    if (!hand) handClearSince = millis();
-    if (!busy()) setLed(hand ? 255 : 0, hand ? 0 : 255, 0);
-  }
-
-  if (cfg.flame) {
-    bool f = (digitalRead(PIN_FLAME) == (cfg.flameActiveLow ? LOW : HIGH));
-    if (f != flameOn) { flameOn = f; Serial.printf("FLAME %d\n", f ? 1 : 0); }
-  }
-
   serviceMotion();
 
-  if (millis() - lastBeat >= 1000) { lastBeat = millis(); Serial.println("PONG"); }
+  if (millis() - lastBeat >= 1000) { lastBeat = millis(); serviceSensors(true); Serial.println("PONG"); }
 }

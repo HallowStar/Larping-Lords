@@ -1,0 +1,77 @@
+{
+  "scope": "Visually reviewed recognition fixtures. Labels are not transmitted. Not a representative benchmark or proof of deposit eligibility.",
+  "samples": [
+    {
+      "id": "01",
+      "title": "Printed paper",
+      "file": "samples/vision/01.jpg",
+      "expected_type": "paper",
+      "review_note": "TrashNet; printed promotional card, visually reviewed.",
+      "source": "Hackathon/dataset/trashnet-3class/test/paper/paper_paper205.jpg",
+      "sha256": "ff2e03162720c158127f10e12c9a812e82a343abadf46c08b2da0ec3a3bd5988"
+    },
+    {
+      "id": "02",
+      "title": "Tissue",
+      "file": "samples/vision/02.jpg",
+      "expected_type": "tissue",
+      "review_note": "Existing desk camera photo; no face or private document visible.",
+      "source": "Hackathon/outputs/item-checks/tissue.jpg",
+      "sha256": "7490e7a534c831ec668078fb739a8e8b5fd66c32bd9f0eda0cf70a8945c8323d"
+    },
+    {
+      "id": "03",
+      "title": "Noodle wrapper",
+      "file": "samples/vision/03.jpg",
+      "expected_type": "wrapper",
+      "review_note": "Existing desk camera photo; clutter includes a keyboard and clear bag.",
+      "source": "Hackathon/outputs/item-checks/mie_gaga_wrapper.jpg",
+      "sha256": "d292543e8acfe536ec08a4081f40af5f119d473205bde7930eddc94fd4f36c81"
+    },
+    {
+      "id": "04",
+      "title": "Drink can",
+      "file": "samples/vision/04.jpg",
+      "expected_type": "beverage_can",
+      "review_note": "TrashNet; container eligibility and contents not verified.",
+      "source": "Hackathon/dataset/trashnet-3class/test/other/metal_metal71.jpg",
+      "sha256": "7f174868aec04cf615763c51c00d3cb4004c67da204d40238656b79d4cd8ad4e"
+    },
+    {
+      "id": "05",
+      "title": "Glass bottle",
+      "file": "samples/vision/05.jpg",
+      "expected_type": "glass_bottle",
+      "review_note": "TrashNet; visually reviewed glass wine bottle.",
+      "source": "Hackathon/dataset/trashnet-3class/test/other/glass_glass321.jpg",
+      "sha256": "f1f6b0d8958793e1b761b783767f1548519c9752698cbaf104f7c4d3f25f66f2"
+    },
+    {
+      "id": "06",
+      "title": "Crushed can",
+      "file": "samples/vision/06.jpg",
+      "expected_type": "beverage_can",
+      "review_note": "TrashNet; visibly crushed beverage can, should be reviewed.",
+      "source": "Hackathon/dataset/trashnet-3class/test/other/metal_metal21.jpg",
+      "sha256": "f2dd2e04bea9964dd5a699723858eb9705b52889b5614bdc09260effec563ed9"
+    },
+    {
+      "id": "07",
+      "title": "Plastic drink bottle",
+      "file": "samples/vision/07.jpg",
+      "expected_type": "plastic_drink_bottle",
+      "review_note": "TrashNet image reviewed individually for recognition only; not relabelled for training.",
+      "source": "Hackathon/dataset/trashnet-3class/review-needed/plastic/plastic346.jpg",
+      "sha256": "008d570e2620f929bad28e8b1a5dfe5eb4abb861c02598f9f98349aae2289692"
+    },
+    {
+      "id": "08",
+      "title": "Blank control",
+      "file": "samples/vision/08.jpg",
+      "expected_type": "none",
+      "review_note": "Generated blank input; not an actual empty-tray photo.",
+      "source": "generated test fixture",
+      "sha256": "699f1f660691a5e225cc9f7165b331e0ae759dc67e0aa3fd50fdb471c07d3170"
+    }
+  ]
+}
