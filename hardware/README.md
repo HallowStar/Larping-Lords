@@ -1,5 +1,7 @@
 # SortLah build files
 
+Blueprint (full design, drawings, protocol): https://claude.ai/artifact/Tbv3Y7CW6SN8hegNoSHxak
+
 | Folder | What | Who |
 |---|---|---|
 | `cad/stl/` | 3D-print files | Jaiou |
