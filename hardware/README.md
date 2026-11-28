@@ -1,6 +1,8 @@
 # SortLah build files
 
 Blueprint (full design, drawings, protocol): https://claude.ai/artifact/Tbv3Y7CW6SN8hegNoSHxak
+Assembly guide (step-by-step pictures): https://claude.ai/artifact/Fwm6kvZTGVopDBqE6nunfP  (pictures also in `assembly/`)
+Pitch slides: https://claude.ai/artifact/YVtZEb6HPnktWk7gkyLmAu
 
 | Folder | What | Who |
 |---|---|---|

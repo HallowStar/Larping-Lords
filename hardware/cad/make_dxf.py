@@ -15,7 +15,8 @@ from ezdxf.fonts import fonts
 
 # ---------------- PARAMETERS ----------------
 T = 3.0            # wood / acrylic thickness (mm). Change to 5.0 if you get 5 mm sheets.
-KERF = 0.15        # makes notches this much narrower so finger joints are snug. Raise if loose.
+KERF = 0.25        # makes notches this much narrower so finger joints are snug. Raise if loose. (0.15 tested loose, 28 Nov)
+KERF_TEST_VALUES = (0.20, 0.25, 0.30, 0.35)   # pairs in joint_test_tightness_set.dxf
 SHEET_W, SHEET_H = 980.0, 680.0   # laser bed / sheet size for the layout files
 
 W = 330.0          # outer width  (left-right)
@@ -197,8 +198,8 @@ def make_parts():
     parts.append(panel("base", "wood", W, DEPTH, ("plain", "even", "even", "even")))
 
     ceiling = Part("ceiling", "wood"); ceiling.cut.append(rect(0, 0, WI, DI))
-    ceiling.circles += [(WI - 30, DI - 30, 10, "CUT"), (WI / 2, DI / 2, 22, "ENGRAVE")]
-    ceiling.texts.append(("phone camera here, lens over the circle", WI / 2, DI / 2 - 34, 7, "ENGRAVE"))
+    ceiling.circles += [(WI - 30, DI - 30, 10, "CUT"), (WI / 2, DI / 2, 25, "CUT")]   # camera hole: phone sits on the ceiling, lens over it
+    ceiling.texts.append(("phone lens over this hole", WI / 2, DI / 2 - 36, 7, "ENGRAVE"))
     parts.append(ceiling)
 
     lid = Part("lid", "wood"); lid.cut.append(rect(0, 0, W + 12, DEPTH + 12))
@@ -325,6 +326,16 @@ if __name__ == "__main__":
     for p in parts:
         doc = new_doc(); x0, y0, _, _ = p.bbox(); p.draw(doc.modelspace(), -x0, -y0)
         doc.saveas(OUT / f"{p.name}.dxf")
+    # tightness test: 4 joint pairs at 4 KERF values in one small file; the best-fitting pair's number becomes KERF
+    doc = new_doc(); msp = doc.modelspace(); main_kerf = KERF
+    for j, k in enumerate(KERF_TEST_VALUES):
+        KERF = k
+        for row, (nm, mode) in enumerate((("A", "even"), ("B", "odd"))):
+            pc = panel(f"kerf_{k}_{nm}", "wood", 40, 75, ("plain", mode, "plain", "plain"))
+            pc.texts.append((f"{k:.2f} {nm}", 18, 37, 6, "ENGRAVE"))
+            pc.draw(msp, j * 55, row * 85)
+    KERF = main_kerf
+    doc.saveas(OUT / "joint_test_tightness_set.dxf")
     summary = []
     for material in ("wood", "acrylic"):
         for i, sheet in enumerate(layout(parts, material), 1):
