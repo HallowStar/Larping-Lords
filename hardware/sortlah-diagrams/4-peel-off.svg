@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1640" height="472" style="color:#16201C" viewBox="0 0 820 236" role="img" aria-label="Peel-off in three steps. One: a can and a tissue land together and the camera numbers them. Two: the tray tilts gently toward Deposit; only the can rolls, so the tilt continues until it drops into Deposit. Three: the tray levels, then tips the tissue into General. If the tissue had moved, the tray would level at once and send everything to General." xmlns="http://www.w3.org/2000/svg" font-family="Inter, Segoe UI, sans-serif" font-size="12">
+  <rect width="100%%" height="100%%" fill="#FFFFFF"/>
+  <defs>
+    <marker id="ahb2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <g fill="currentColor">
+    <text x="20" y="24" font-weight="700" font-size="13">1  Mixed drop</text>
+    <text x="20" y="42" font-size="11" opacity=".75">camera numbers each item</text>
+    <text x="290" y="24" font-weight="700" font-size="13">2  Gentle tilt to Deposit</text>
+    <text x="290" y="42" font-size="11" opacity=".75">only #1 moves, so keep tilting</text>
+    <text x="560" y="24" font-weight="700" font-size="13">3  Level, rest → General</text>
+    <text x="560" y="42" font-size="11" opacity=".75">if #2 had moved: stop, all → General</text>
+  </g>
+  <g stroke="currentColor" stroke-width="1.5" fill="none">
+    <path d="M50 70 V205 H230 V70 M140 150 V205"/>
+    <path d="M320 70 V205 H500 V70 M410 150 V205"/>
+    <path d="M590 70 V205 H770 V70 M680 150 V205"/>
+  </g>
+  <g font-size="10" font-weight="700" text-anchor="middle">
+    <text x="95" y="224" style="fill:var(--cans,#2F6DB0)">DEPOSIT</text><text x="185" y="224" style="fill:var(--general,#5A6470)">GENERAL</text>
+    <text x="365" y="224" style="fill:var(--cans,#2F6DB0)">DEPOSIT</text><text x="455" y="224" style="fill:var(--general,#5A6470)">GENERAL</text>
+    <text x="635" y="224" style="fill:var(--cans,#2F6DB0)">DEPOSIT</text><text x="725" y="224" style="fill:var(--general,#5A6470)">GENERAL</text>
+  </g>
+  <rect x="60" y="118" width="160" height="5" fill="currentColor"/>
+  <circle cx="140" cy="120" r="3" style="fill:var(--accent,#7D5D2C)"/>
+  <circle cx="108" cy="104" r="13" style="fill:var(--cans,#2F6DB0);fill-opacity:.85"/>
+  <path d="M158 117 q4 -14 14 -12 q12 -4 16 8 q2 8 -6 9 z" style="fill:var(--general,#5A6470);fill-opacity:.65"/>
+  <g style="stroke:var(--accent,#7D5D2C)" fill="none" stroke-width="1.3"><rect x="100" y="76" width="16" height="14"/><rect x="166" y="86" width="16" height="14"/></g>
+  <g style="fill:var(--accent,#7D5D2C)" font-size="10" font-weight="700" text-anchor="middle"><text x="108" y="87">1</text><text x="174" y="97">2</text></g>
+  <g transform="rotate(-8 410 120)">
+    <rect x="330" y="118" width="160" height="5" fill="currentColor"/>
+    <path d="M428 117 q4 -14 14 -12 q12 -4 16 8 q2 8 -6 9 z" style="fill:var(--general,#5A6470);fill-opacity:.65"/>
+    <rect x="436" y="86" width="16" height="14" fill="none" style="stroke:var(--accent,#7D5D2C)" stroke-width="1.3"/>
+    <text x="444" y="97" font-size="10" font-weight="700" text-anchor="middle" style="fill:var(--accent,#7D5D2C)">2</text>
+  </g>
+  <circle cx="410" cy="120" r="3" style="fill:var(--accent,#7D5D2C)"/>
+  <circle cx="342" cy="117" r="13" style="fill:var(--cans,#2F6DB0);fill-opacity:.85"/>
+  <line x1="398" y1="98" x2="364" y2="106" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ahb2)"/>
+  <text x="378" y="90" font-size="10" fill="currentColor" text-anchor="middle">rolls</text>
+  <g transform="rotate(40 680 120)">
+    <rect x="600" y="118" width="160" height="5" fill="currentColor"/>
+  </g>
+  <circle cx="680" cy="120" r="3" style="fill:var(--accent,#7D5D2C)"/>
+  <circle cx="630" cy="192" r="12" style="fill:var(--cans,#2F6DB0);fill-opacity:.85"/>
+  <path d="M728 178 q4 -14 14 -12 q12 -4 16 8 q2 8 -6 9 z" style="fill:var(--general,#5A6470);fill-opacity:.65"/>
+  <line x1="748" y1="150" x2="744" y2="164" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ahb2)"/>
+</svg>

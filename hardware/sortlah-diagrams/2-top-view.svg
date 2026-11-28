@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1240" height="680" style="color:#16201C" viewBox="0 0 620 340" role="img" aria-label="Top view. A T-shaped divider makes three bins: General is the whole back half, Deposit is front-left, Recyclables is front-right. The round tray sits under a 16 cm funnel exit. At rest it tilts along axis A, Deposit to General. Turned 90 degrees, it tilts along axis B, Recyclables to General." xmlns="http://www.w3.org/2000/svg" font-family="Inter, Segoe UI, sans-serif" font-size="12">
+  <rect width="100%%" height="100%%" fill="#FFFFFF"/>
+  <defs>
+    <marker id="ahd2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <text x="180" y="28" text-anchor="middle" font-size="10" letter-spacing="1.5" fill="currentColor" opacity=".7">BACK</text>
+  <rect x="48" y="40" width="264" height="132" style="fill:var(--general,#5A6470);fill-opacity:.16"/>
+  <rect x="48" y="172" width="132" height="132" style="fill:var(--cans,#2F6DB0);fill-opacity:.16"/>
+  <rect x="180" y="172" width="132" height="132" style="fill:var(--paperc,#A86E0E);fill-opacity:.16"/>
+  <rect x="48" y="40" width="264" height="264" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <line x1="48" y1="304" x2="312" y2="304" style="stroke:var(--accent,#7D5D2C)" stroke-width="5"/>
+  <line x1="48" y1="172" x2="312" y2="172" stroke="currentColor" stroke-width="2.5"/>
+  <line x1="180" y1="172" x2="180" y2="304" stroke="currentColor" stroke-width="2.5"/>
+  <rect x="116" y="108" width="128" height="128" fill="none" stroke="currentColor" stroke-dasharray="2 4" opacity=".6"/>
+  <circle cx="180" cy="172" r="96" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="125" y1="227" x2="235" y2="117" stroke="currentColor" stroke-width="3" marker-start="url(#ahd2)" marker-end="url(#ahd2)"/>
+  <line x1="235" y1="227" x2="125" y2="117" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ahd2)" marker-end="url(#ahd2)"/>
+  <circle cx="180" cy="172" r="6" fill="currentColor"/>
+  <text x="243" y="112" font-weight="700" fill="currentColor">A</text>
+  <text x="243" y="240" font-weight="700" fill="currentColor">B</text>
+  <text x="180" y="56" text-anchor="middle" font-weight="700" style="fill:var(--general,#5A6470)">GENERAL</text>
+  <text x="180" y="70" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">whole back half · default</text>
+  <text x="60" y="272" font-weight="700" style="fill:var(--cans,#2F6DB0)">DEPOSIT</text>
+  <text x="60" y="288" font-size="10" fill="currentColor" opacity=".75">cans + bottles · 10¢</text>
+  <text x="300" y="272" text-anchor="end" font-weight="700" style="fill:var(--paperc,#A86E0E)">RECYCLABLES</text>
+  <text x="300" y="288" text-anchor="end" font-size="10" fill="currentColor" opacity=".75">clean &amp; dry</text>
+  <text x="180" y="326" text-anchor="middle" font-size="10" letter-spacing="1.5" fill="currentColor" opacity=".7">FRONT · OPENING AND CLEAR DOOR</text>
+  <g fill="currentColor">
+    <text x="344" y="66"><tspan font-weight="700">A</tspan>   rest: Deposit ↔ General</text>
+    <text x="362" y="84" opacity=".75">tray waits here, level</text>
+    <text x="344" y="118"><tspan font-weight="700">B</tspan>   turn 90°: Recyclables ↔ General</text>
+    <text x="362" y="136" opacity=".75">General is reachable from both</text>
+    <text x="344" y="176">Funnel exit (16 cm, dotted) sits inside</text>
+    <text x="344" y="192">the 24 cm tray: every drop lands on it.</text>
+    <text x="344" y="228">Power or servo failure: a rubber</text>
+    <text x="344" y="244">band tips the tray into General.</text>
+  </g>
+</svg>

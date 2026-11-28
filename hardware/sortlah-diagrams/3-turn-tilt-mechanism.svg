@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1800" height="840" style="color:#16201C" viewBox="0 0 900 420" role="img" aria-label="Turn and tilt mechanism. Side view: the round tray sits on a printed cradle. One side of the cradle is on the horn of SG90 number 1, which lies along the tilt axis; the other side turns on an M3 screw. A printed bracket holds SG90 number 1 and the screw, and sits on the horn of SG90 number 2, which stands upright in a printed cap on the T-divider; a collar under the bracket carries the weight. View along the tilt axis: the tray tilts 50 degrees either way, and a rubber band pulls it toward General if power is lost." xmlns="http://www.w3.org/2000/svg" font-family="Inter, Segoe UI, sans-serif" font-size="12">
+  <rect width="100%%" height="100%%" fill="#FFFFFF"/>
+  <g fill="currentColor" font-weight="700" font-size="13">
+    <text x="40" y="36">Side view · tilt axis runs left to right</text>
+    <text x="540" y="36">View along the tilt axis</text>
+  </g>
+  <line x1="520" y1="24" x2="520" y2="350" stroke="currentColor" stroke-dasharray="3 4" opacity=".3"/>
+  <g stroke="currentColor" opacity=".75"><line x1="90" y1="150" x2="450" y2="150"/><line x1="90" y1="144" x2="90" y2="156"/><line x1="450" y1="144" x2="450" y2="156"/></g>
+  <text x="150" y="144" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="11" fill="currentColor">Ø 240 mm</text>
+  <rect x="90" y="310" width="360" height="50" fill="currentColor" fill-opacity=".05"/>
+  <line x1="90" y1="310" x2="450" y2="310" stroke="currentColor" stroke-width="1.5"/>
+  <text x="444" y="352" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">T-divider (laser)</text>
+  <line x1="270" y1="128" x2="270" y2="318" style="stroke:var(--accent,#7D5D2C)" stroke-dasharray="10 4 2 4"/>
+  <text x="278" y="126" font-size="11" style="fill:var(--accent,#7D5D2C)">turn axis</text>
+  <rect x="237" y="242.5" width="66" height="67.5" style="fill:var(--accent,#7D5D2C);fill-opacity:.25;stroke:var(--accent,#7D5D2C)"/>
+  <rect x="252.75" y="242.5" width="34.5" height="40.5" rx="2" style="fill:var(--cans,#2F6DB0);fill-opacity:.8"/>
+  <rect x="225" y="238" width="90" height="4.5" style="fill:var(--accent,#7D5D2C);fill-opacity:.6"/>
+  <rect x="255" y="235" width="30" height="3" style="fill:var(--panel,#FFFFFF)" stroke="currentColor"/>
+  <rect x="234" y="229" width="72" height="6" style="fill:var(--accent,#7D5D2C);fill-opacity:.55"/>
+  <rect x="268.5" y="172" width="4.5" height="9" style="fill:var(--accent,#7D5D2C);fill-opacity:.55"/>
+  <rect x="268.5" y="215.5" width="4.5" height="13.5" style="fill:var(--accent,#7D5D2C);fill-opacity:.55"/>
+  <rect x="292.5" y="182.5" width="6" height="46.5" style="fill:var(--accent,#7D5D2C);fill-opacity:.55"/>
+  <line x1="110" y1="190" x2="315" y2="190" style="stroke:var(--accent,#7D5D2C)" stroke-dasharray="10 4 2 4"/>
+  <text x="112" y="184" font-size="11" style="fill:var(--accent,#7D5D2C)">tilt axis</text>
+  <rect x="237" y="167.5" width="73.5" height="4.5" style="fill:var(--accent,#7D5D2C);fill-opacity:.35;stroke:var(--accent,#7D5D2C)"/>
+  <rect x="237" y="172" width="7.5" height="30" style="fill:var(--accent,#7D5D2C);fill-opacity:.35;stroke:var(--accent,#7D5D2C)"/>
+  <rect x="303" y="172" width="7.5" height="30" style="fill:var(--accent,#7D5D2C);fill-opacity:.35;stroke:var(--accent,#7D5D2C)"/>
+  <rect x="244.5" y="175" width="4.5" height="30" style="fill:var(--panel,#FFFFFF)" stroke="currentColor"/>
+  <rect x="249" y="181" width="40.5" height="34.5" rx="2" style="fill:var(--cans,#2F6DB0);fill-opacity:.8"/>
+  <rect x="264" y="174" width="4.5" height="48.5" style="fill:var(--cans,#2F6DB0)"/>
+  <rect x="289.5" y="187.75" width="21" height="4.5" fill="currentColor"/>
+  <rect x="90" y="163" width="360" height="4.5" fill="currentColor"/>
+  <line x1="700" y1="270" x2="700" y2="330" stroke="currentColor" stroke-width="2"/>
+  <rect x="678" y="225" width="44" height="45" style="fill:var(--accent,#7D5D2C);fill-opacity:.25;stroke:var(--accent,#7D5D2C)"/>
+  <rect x="688.5" y="225" width="23" height="27" rx="1.5" style="fill:var(--cans,#2F6DB0);fill-opacity:.8"/>
+  <rect x="670" y="222" width="60" height="3" style="fill:var(--accent,#7D5D2C);fill-opacity:.6"/>
+  <rect x="690" y="220" width="20" height="2" style="fill:var(--panel,#FFFFFF)" stroke="currentColor" stroke-width=".8"/>
+  <rect x="676" y="216" width="48" height="4" style="fill:var(--accent,#7D5D2C);fill-opacity:.55"/>
+  <rect x="694" y="184" width="12" height="23" rx="1.5" style="fill:var(--cans,#2F6DB0);fill-opacity:.8"/>
+  <rect x="688" y="175" width="24" height="9" style="fill:var(--accent,#7D5D2C);fill-opacity:.3;stroke:var(--accent,#7D5D2C)"/>
+  <circle cx="700" cy="190" r="3.5" style="fill:var(--panel,#FFFFFF)" stroke="currentColor"/>
+  <g transform="rotate(-50 700 190)"><rect x="580" y="172" width="240" height="3" fill="none" stroke="currentColor" stroke-dasharray="5 4" opacity=".55"/></g>
+  <g transform="rotate(50 700 190)"><rect x="580" y="172" width="240" height="3" fill="none" stroke="currentColor" stroke-dasharray="5 4" opacity=".55"/></g>
+  <rect x="580" y="172" width="240" height="3" fill="currentColor"/>
+  <line x1="790" y1="176" x2="724" y2="218" style="stroke:var(--warn,#C06A12)" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="700" y="110" text-anchor="middle" font-size="11" fill="currentColor">±50°</text>
+  <text x="712" y="300" font-size="11" fill="currentColor">turn servo: 0° or 90°</text>
+  <g stroke="currentColor" stroke-width="1.3" style="fill:var(--panel,#FFFFFF)">
+    <circle cx="400" cy="180" r="9"/><circle cx="226" cy="170" r="9"/><circle cx="215" cy="200" r="9"/><circle cx="326" cy="190" r="9"/>
+    <circle cx="215" cy="232" r="9"/><circle cx="215" cy="265" r="9"/><circle cx="326" cy="262" r="9"/>
+    <circle cx="652" cy="200" r="9"/><circle cx="740" cy="240" r="9"/><circle cx="775" cy="214" r="9"/>
+    <circle cx="49" cy="384" r="9"/><circle cx="259" cy="384" r="9"/><circle cx="479" cy="384" r="9"/><circle cx="699" cy="384" r="9"/>
+    <circle cx="49" cy="408" r="9"/><circle cx="259" cy="408" r="9"/><circle cx="479" cy="408" r="9"/><circle cx="699" cy="408" r="9"/>
+  </g>
+  <g fill="currentColor" font-size="11" font-weight="700" text-anchor="middle">
+    <text x="400" y="184">1</text><text x="226" y="174">2</text><text x="215" y="204">3</text><text x="326" y="194">4</text>
+    <text x="215" y="236">5</text><text x="215" y="269">6</text><text x="326" y="266">7</text>
+    <text x="652" y="204">3</text><text x="740" y="244">6</text><text x="775" y="218">8</text>
+    <text x="49" y="388">1</text><text x="259" y="388">2</text><text x="479" y="388">3</text><text x="699" y="388">4</text>
+    <text x="49" y="412">5</text><text x="259" y="412">6</text><text x="479" y="412">7</text><text x="699" y="412">8</text>
+  </g>
+  <g fill="currentColor">
+    <text x="64" y="388">Round tray Ø24 cm (laser)</text><text x="274" y="388">Tray cradle (3D print)</text><text x="494" y="388">Tilt servo · SG90 #1</text><text x="714" y="388">M3 screw = pivot pin</text>
+    <text x="64" y="412">Tilt bracket (3D print)</text><text x="274" y="412">Turn servo · SG90 #2</text><text x="494" y="412">Cap + collar (3D print)</text><text x="714" y="412">Rubber band (fail-safe)</text>
+  </g>
+</svg>
