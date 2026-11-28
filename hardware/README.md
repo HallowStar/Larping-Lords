@@ -3,7 +3,7 @@
 | Folder | What | Who |
 |---|---|---|
 | `cad/stl/` | 3D-print files | Jaiou |
-| `cad/dxf/` | Laser-cut files | Steven |
+| `cad/dxf/` | Laser-cut files | Giolin |
 | `firmware/` | ESP32 code | Victor |
 | `sortlah-diagrams/` | Drawings + wiring (`6-wiring.png`) | Everyone |
 | `cad/previews/` | Pictures of every part and sheet | Everyone |
@@ -34,8 +34,8 @@ If `git pull` complains that your local changes would be overwritten, you edited
 2. Then print: `1_cap_collar` (supports: Auto, the only one that needs them), `2_tilt_bracket`, `3a_cradle_cheek_horn`, `3b_cradle_cheek_pin`, and `4_sensor_clip` ×3. The files are already in the right print orientation.
 3. Also needed: one M3 × 25 mm screw + 3 nuts (the pivot), and the servo's own small screws.
 
-## Steven: laser cutting
-1. **Cut `joint_test_A` + `joint_test_B` first** (scrap wood). If the finger joints are loose or too tight, tell Steven: only one number (`KERF`) needs changing.
+## Giolin: laser cutting
+1. **Cut `joint_test_A` + `joint_test_B` first** (scrap wood; see `cad/previews/joint_test_guide.png`). If the finger joints are loose or too tight, tell Steven: only one number (`KERF`) needs changing.
 2. Then cut the `SHEET_*.dxf` files, one per sheet. Red = **CUT**, blue = **ENGRAVE** (light). Wood is 3 sheets of 980 × 680 (the third holds only the lid, so an offcut works); acrylic is 1 sheet.
 3. **Cut the tray from opaque (white or coloured) acrylic, not clear.** The camera must see a plain background, not the bins below. If you only get clear acrylic, glue white paper under it.
 4. The engraved lines show where to glue things inside (ceiling, funnel, divider top). The engraved side faces **inward**.

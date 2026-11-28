@@ -7,6 +7,8 @@ Change the numbers in PARAMETERS (sheet thickness, sheet size, bin height) and r
 """
 import math, pathlib
 import ezdxf
+import shapely.geometry as sgeom
+import shapely.geometry.polygon
 from ezdxf.addons import text2path
 from ezdxf import path as ezpath
 from ezdxf.fonts import fonts
@@ -122,19 +124,37 @@ def edge(p0, p1, mode, n=None):
 
 
 def panel(name, material, w, h, modes):
-    """Rectangle w x h, CCW from bottom-left. modes = (bottom, right, top, left)."""
+    """Rectangle w x h, CCW from bottom-left. modes = (bottom, right, top, left).
+    Built as rectangle minus notch rectangles, so two notches meeting at a corner
+    merge cleanly instead of making the outline cross itself."""
     p = Part(name, material)
     c = [(0, 0), (w, 0), (w, h), (0, h)]
-    pts = []
+    shape = sgeom.box(0, 0, w, h)
     for i in range(4):
-        pts += edge(c[i], c[(i + 1) % 4], modes[i])
-    # de-duplicate consecutive points
-    clean = [pts[0]]
-    for q in pts[1:]:
-        if math.hypot(q[0] - clean[-1][0], q[1] - clean[-1][1]) > 1e-6:
-            clean.append(q)
-    p.cut.append(clean)
+        pts = edge(c[i], c[(i + 1) % 4], modes[i])[1:]
+        for k in range(0, len(pts), 4):            # each notch is 4 points: A, A+in, B+in, B
+            shape = shape.difference(sgeom.Polygon(pts[k:k + 4]).buffer(1e-9, join_style=2))
+    shape = sgeom.polygon.orient(shape, 1.0)
+    p.cut.append(simplify([(round(x, 4), round(y, 4)) for x, y in list(shape.exterior.coords)[:-1]]))
     return p
+
+
+def simplify(pts):
+    """Drop duplicate points and points lying on a straight line between their neighbours
+    (this also removes the zero-width 'spike' where a corner notch starts), so every
+    outline is a clean, non-overlapping loop."""
+    pts = list(pts)
+    changed = True
+    while changed and len(pts) > 3:
+        changed = False
+        for i in range(len(pts)):
+            a, b, c = pts[i - 1], pts[i], pts[(i + 1) % len(pts)]
+            cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+            if math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6 or abs(cross) < 1e-6:
+                del pts[i]
+                changed = True
+                break
+    return pts
 
 
 def rect(x0, y0, x1, y1):
@@ -250,11 +270,10 @@ def make_parts():
         s.texts.append((label, 60, 25, 11, "ENGRAVE")); s.texts.append((sub, 60, 10, 6, "ENGRAVE"))
         parts.append(s)
 
-    # 5-minute joint test: one finger edge of each kind
-    jt = panel("joint_test_A", "wood", 75, 40, ("plain", "even", "plain", "plain")); parts.append(jt)
-    jt2 = panel("joint_test_B", "wood", 40, 75, ("even", "plain", "plain", "plain"))
-    jt2.cut[0] = edge((0, 0), (40, 0), "plain") + edge((40, 0), (40, 75), "odd") + [(40, 75), (0, 75)]
-    parts.append(jt2)
+    # 5-minute joint test: the same 75 mm toothed edge on both pieces, same finger size (25 mm) as the real walls.
+    # A has notch-tab-notch, B has tab-notch-tab, so they push together into an L.
+    parts.append(panel("joint_test_A", "wood", 40, 75, ("plain", "even", "plain", "plain")))
+    parts.append(panel("joint_test_B", "wood", 40, 75, ("plain", "odd", "plain", "plain")))
     return parts
 
 
