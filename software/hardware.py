@@ -232,12 +232,17 @@ class DecisionTickets:
         self._lock = threading.Lock()
         self._tickets = {}
 
-    def issue(self, result, session):
+    def issue(self, result, session, *, local_count=None):
         decision = result.get('decision', {})
         obs = result.get('observation') or {}
-        if (not session or result.get('ai_available') is not True or decision.get('action') != 'SORT'
-                or decision.get('category') not in BIN_COMMANDS or obs.get('item_count') != 1
-                or decision.get('n', 1) != 1
+        unavailable_fallback = (
+            result.get('ai_available') is False and result.get('observation') is None
+            and decision.get('rule') == 'no_ai' and decision.get('category') == 'general'
+            and local_count is not None)
+        identified_single = result.get('ai_available') is True and obs.get('item_count') == 1
+        if (not session or not (identified_single or unavailable_fallback)
+                or decision.get('action') != 'SORT' or decision.get('category') not in BIN_COMMANDS
+                or identified_single and decision.get('n', 1) != 1
                 or obs.get('hand_visible') or obs.get('hazard_visible') or obs.get('burning_visible')):
             return None
         with self._lock:

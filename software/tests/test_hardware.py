@@ -124,6 +124,32 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.bridge.commands[stop['id']]['state'], 'done')
         with self.assertRaises(HardwareError): tickets.execute(token, self.bridge)
 
+    def test_unavailable_fallback_only_issues_general_and_keeps_wire_interlocks(self):
+        from sorting import plan_sort, SortingContext
+        fallback = {'ai_available': False, 'observation': None,
+                    'decision': plan_sort(None, SortingContext(blob_count=1), ai_available=False)}
+        tickets = DecisionTickets(clock=lambda: self.now)
+        self.assertIsNone(tickets.issue(fallback, 'session'))
+        for count in [0, 1, 2, 8]:
+            self.assertIsNotNone(tickets.issue(fallback, 'session', local_count=count))
+        self.assertIsNone(tickets.issue(fallback, None, local_count=1))
+        for count in [None]:
+            self.assertIsNone(tickets.issue(fallback, 'session', local_count=count))
+        for category in ['deposit', 'recyclables']:
+            wrong = copy.deepcopy(fallback); wrong['decision']['category'] = category
+            self.assertIsNone(tickets.issue(wrong, 'session', local_count=1))
+        token = tickets.issue(fallback, 'session', local_count=1)
+        self.assertIsNotNone(token)
+        with self.assertRaises(HardwareError): tickets.execute(token, self.bridge)  # IR not ready
+        self.ready()
+        token = tickets.issue(fallback, 'session', local_count=1)
+        tickets.execute(token, self.bridge)
+        self.assertEqual(self.wire.writes, [b'SORT G\n'])
+        with self.assertRaises(HardwareError): tickets.execute(token, self.bridge)
+        self.bridge._receive('DONE SORT G')
+        token = tickets.issue(fallback, 'session', local_count=1); self.now += 31
+        with self.assertRaises(HardwareError): tickets.execute(token, self.bridge)
+
     def test_decisions_one_use_expire_and_do_not_allow_non_sort_actions(self):
         self.ready()
         tickets = DecisionTickets(clock=lambda: self.now)
@@ -170,6 +196,25 @@ class EndpointTests(unittest.TestCase):
         response = connection.getresponse()
         value = response.status, json.loads(response.read()); connection.close()
         return value
+
+    def test_unavailable_endpoint_fallback_is_live_only_with_one_region(self):
+        from sorting import plan_sort
+        from test_vision import image_bytes
+        self.bridge.session = 'endpoint-session'
+        def unavailable(image, context=None):
+            return {'ai_available': False, 'observation': None,
+                    'decision': plan_sort(None, context, ai_available=False)}
+        data = {'image': 'data:image/png;base64,' + base64.b64encode(image_bytes()).decode()}
+        with patch('vision.recognize_image', side_effect=unavailable):
+            for source in ['photo', 'live']:
+                for count in [None, 0, 1, 2]:
+                    body = dict(data, capture_source=source)
+                    if count is not None: body['sorting_context'] = {'blob_count': count}
+                    status, response = self.post('/api/recognize', body, {'X-SortLah-Request': 'photo-upload'})
+                    self.assertEqual(status, 200)
+                    self.assertEqual(bool(response['actuation_token']), source == 'live' and count is not None)
+                    self.assertEqual(response['decision']['category'], 'general')
+                    self.assertFalse(response['ai_available'])
 
     def test_spoofed_bins_cross_origin_host_and_unlisted_ports_rejected(self):
         self.assertEqual(self.post('/api/hardware/sort', {'category': 'deposit'})[0], 400)

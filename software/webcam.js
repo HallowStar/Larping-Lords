@@ -157,8 +157,6 @@ export function mountWebcam({ isBusy, identify, clearResult, toast, announce, on
     if (!active() || suspended || document.hidden || $('#camera').hidden || detector.paused || drag || hardwareCycle)
       return 'Live sorting is paused. Return to the active camera and use a fresh settled capture.';
     if (!detector.background) return 'Save the empty tray view before live sorting.';
-    if (captureContext?.blob_count !== 1)
-      return `Camera detected ${captureContext?.blob_count ?? 'unknown'} separate regions. Sorting needs one isolated item; clear the tray and check the inspection area.`;
     if (video.readyState < 2 || performance.now() - lastLiveAt > 800 || !captureFrame)
       return 'Camera feed is not fresh. Reconnect the camera before sorting.';
     if (frameDifference(readFrame(), captureFrame, detector.options.pixelThreshold).fraction > detector.options.maxMotion)

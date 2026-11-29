@@ -52,7 +52,8 @@ def plan_sort(observation, context=None, *, ai_available=True):
                       visibly_contaminated=obs.get('visibly_contaminated', False))]
     item_routing = [item_route(item) for item in items]
     routes = [item['category'] for item in item_routing]
-    n = max(ctx.blob_count or 0, obs.get('item_count', 0))
+    # One validated AI object is not multiple objects just because pixels fragment.
+    n = 1 if ai_available and obs.get('item_count') == 1 else max(ctx.blob_count or 0, obs.get('item_count', 0))
 
     def result(rule, category, action, reason, alerts=None, **extra):
         return dict(rule=rule, category=category, action=action, reason=reason,
@@ -78,16 +79,22 @@ def plan_sort(observation, context=None, *, ai_available=True):
         return result('fault', 'general', 'FAULT', 'Blueprint General fallback; physical fail-safe remains unimplemented.', ['hardware_fault'])
     if ai_available and n == 0:
         return result('empty', 'none', 'IGNORE', 'No items. Empty-view refresh may be performed only after local stable-clear validation.')
-    if not ai_available:
-        return result('no_ai', 'general', 'SORT', 'No valid AI answer; blueprint fallback is General.', ['ai_unavailable'])
     if any(item.get('kind') in {'battery', 'vape'} for item in items):
         return result('battery_vape', 'general', 'ALERT', 'Blueprint General destination with remove alert; operator removal required.', ['remove_hazard', 'operator_required'])
     if obs.get('hazard_visible'):
         return result('unresolved_hazard', 'general', 'ALERT', 'Possible unspecified hazard. Review before handling.', ['operator_required'])
+    if not ai_available:
+        if ctx.blob_count is not None:
+            return result('no_ai', 'general', 'SORT',
+                          'Identification unavailable; route the settled live capture to General.',
+                          ['ai_unavailable', 'general_fallback'])
+        return result('no_ai', 'general', 'WAIT',
+                      'Identification unavailable. Save an empty view and use a settled live capture before sorting.',
+                      ['ai_unavailable', 'calibration_required'])
     if obs.get('uncertain') or obs.get('scene') == 'uncertain' or len(items) != obs.get('item_count'):
         detail = ' ' + obs['uncertainty_reason'] if obs.get('uncertainty_reason') else ''
         return full_check('general', 'uncertain', 'Uncertain or incomplete item observations; blueprint fallback is General.' + detail)
-    if ctx.blob_count is not None and ctx.blob_count != obs.get('item_count', 0):
+    if len(items) > 1 and ctx.blob_count is not None and ctx.blob_count != obs.get('item_count', 0):
         # Region counts gate movement, not material classification. Shadows and
         # fragmented foreground can create extra regions; overlapping items can
         # create too few. Neither proves a different waste category.

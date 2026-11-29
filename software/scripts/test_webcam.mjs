@@ -91,7 +91,10 @@ try {
     const context = canvas.getContext('2d');
     function draw() {
       context.fillStyle = '#737e77'; context.fillRect(0,0,640,480);
-      if (cameraTest.scene !== 'empty') {
+      if (cameraTest.scene === 'fragmented') {
+        context.fillStyle = '#f5f2e9';
+        for(let row=0;row<2;row++) for(let col=0;col<4;col++) context.fillRect(220+col*50,180+row*70,30,30);
+      } else if (cameraTest.scene !== 'empty') {
         const x = cameraTest.scene === 'moving' ? 255 + Math.sin(performance.now()/100)*55 : 255;
         context.fillStyle = '#f5f2e9'; context.fillRect(x,190,90,95);
         context.strokeStyle = '#c7bba4'; context.lineWidth = 3; context.strokeRect(x+8,200,70,73);
@@ -295,8 +298,8 @@ try {
       if (url === '/api/recognize') {
         const body=JSON.parse(options.body); h.lastCapture=body;
         await new Promise(r=>setTimeout(r,h.delay));
-        return reply({ai_available:true,observation:{primary_item:'tissue',item_count:1,description:'Hardware flow fixture'},
-          decision:{category:h.category,action:h.action,reason:'Browser hardware test'},elapsed_seconds:.05,
+        return reply({ai_available:h.aiAvailable!==false,observation:h.aiAvailable===false?null:{primary_item:'tissue',item_count:1,description:'Hardware flow fixture'},
+          decision:{category:h.category,action:h.action,rule:h.aiAvailable===false?'no_ai':'same_bin',n:1,reason:'Browser hardware test'},elapsed_seconds:.05,
           actuation_token:body.capture_source==='live' && h.action==='SORT' ? 'decision-'+Date.now() : null});
       }
       return previous(url,options);
@@ -374,6 +377,31 @@ try {
   await evaluate('hardwareTest.hand=false;hardwareTest.ready=true');
   await waitFor('hardwareTest.sorts.length===4 && hardwareTest.commands.at(-1).state==="done" && !document.querySelector("#start-webcam").disabled');
   pass('a fresh unchanged decision sorts automatically after the IR sensor becomes clear');
+
+  await evaluate('cameraTest.scene="empty"');
+  await waitFor('document.querySelector("#detection-status").textContent.startsWith("Ready.")');
+  await evaluate('hardwareTest.aiAvailable=false;cameraTest.scene="still"');
+  await waitFor('hardwareTest.sorts.length===5 && hardwareTest.commands.at(-1).state==="done" && !document.querySelector("#start-webcam").disabled');
+  assert.equal(await evaluate('document.querySelector("#live-detected-item").textContent'), 'Identification unavailable');
+  assert.equal(await evaluate('document.querySelector("#live-destination").textContent'), 'General');
+  assert.equal(await evaluate('hardwareTest.lastCapture.capture_source'), 'live');
+  await sleep(3000);
+  assert.equal(await evaluate('hardwareTest.sorts.length'),5);
+  pass('unavailable identification displays General and sorts once for a fresh live single region');
+
+  await evaluate('cameraTest.scene="empty"');
+  await waitFor('document.querySelector("#detection-status").textContent.startsWith("Ready.")');
+  await evaluate('hardwareTest.aiAvailable=true;cameraTest.scene="fragmented"');
+  await waitFor('hardwareTest.sorts.length===6 && hardwareTest.commands.at(-1).state==="done" && !document.querySelector("#start-webcam").disabled');
+  assert.ok(await evaluate('hardwareTest.lastCapture.sorting_context.blob_count > 1'));
+  assert.equal(await evaluate('document.querySelector("#live-detected-count").textContent.includes("Review count")'),false);
+  pass('multiple pixel regions do not pause a single AI object');
+  await evaluate('cameraTest.scene="empty"');
+  await waitFor('document.querySelector("#detection-status").textContent.startsWith("Ready.")');
+  await evaluate('hardwareTest.aiAvailable=false;cameraTest.scene="fragmented"');
+  await waitFor('hardwareTest.sorts.length===7 && hardwareTest.commands.at(-1).state==="done" && !document.querySelector("#start-webcam").disabled');
+  assert.ok(await evaluate('hardwareTest.lastCapture.sorting_context.blob_count > 1'));
+  pass('unavailable identification still uses General when the live image has fragmented regions');
 
   await send('Page.captureScreenshot', { format:'png', captureBeyondViewport:true }).then(result => writeFile('shots/esp32-camera-test.png', Buffer.from(result.data,'base64')));
   await click('#stop-webcam');

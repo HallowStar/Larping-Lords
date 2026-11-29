@@ -342,20 +342,20 @@ async function identifyPhoto(file, { source = 'upload', isCurrent = () => true, 
     const recognisedName = primary?.item_type === 'unknown'
       ? primary.item_name?.trim() || observation?.description || 'Unknown object'
       : primary?.item_name?.trim();
-    setText('#live-detected-item', observation?.item_count > 1 ? `${observation.item_count} items` : recognisedName || demoItemNames[observation?.items?.[0]?.item_type] || itemNames[observation?.primary_item] || observation?.primary_item?.replaceAll('_', ' ') || 'Unknown');
+    setText('#live-detected-item', observation?.item_count > 1 ? `${observation.item_count} items` : recognisedName || demoItemNames[observation?.items?.[0]?.item_type] || itemNames[observation?.primary_item] || observation?.primary_item?.replaceAll('_', ' ') || (result.ai_available === false ? 'Identification unavailable' : 'Unknown object'));
     const aiCount = observation?.item_count;
     const regionCount = context?.blob_count;
     const countText = Number.isInteger(aiCount)
       ? Number.isInteger(regionCount) && regionCount !== aiCount
-        ? `AI: ${aiCount} item${aiCount === 1 ? '' : 's'} · Camera: ${regionCount} region${regionCount === 1 ? '' : 's'} · Review count`
+        ? `AI: ${aiCount} item${aiCount === 1 ? '' : 's'} · Camera: ${regionCount} region${regionCount === 1 ? '' : 's'}`
         : `Detected ${aiCount} item${aiCount === 1 ? '' : 's'}`
-      : 'Item count unavailable';
+      : result.ai_available === false && Number.isInteger(regionCount) ? `AI unavailable · Camera: ${regionCount} region${regionCount === 1 ? '' : 's'}` : 'Item count unavailable';
     setText('#live-detected-count', countText);
-    updateCapture(activity, { item: $('#live-detected-item').textContent, destination: result.decision.category, status: result.ai_available === false ? 'Fallback · review required' : 'Identified', seconds: Number(result.elapsed_seconds), note: `${countText}. ${result.decision.reason || ''} ${routingNotes} ${evidenceNotes}`.trim() });
+    updateCapture(activity, { item: $('#live-detected-item').textContent, destination: result.decision.category, status: result.ai_available === false ? result.decision.action === 'SORT' ? 'Fallback · General' : 'Fallback · sorting paused' : 'Identified', seconds: Number(result.elapsed_seconds), note: `${countText}. ${result.decision.reason || ''} ${routingNotes} ${evidenceNotes}`.trim() });
     setText('#live-destination', destinationNames[result.decision.category]);
-    setText('#live-system-label', result.decision.category === 'hold' ? 'Review needed' : result.decision.category === 'none' ? 'No item found' : 'Review suggestion');
+    setText('#live-system-label', result.ai_available === false ? 'General fallback' : result.decision.category === 'hold' ? 'Review needed' : result.decision.category === 'none' ? 'No item found' : 'Review suggestion');
     const actions = { WAIT: 'Wait · clear hand or movement', HOLD: 'Take it back', ALARM: 'Alarm · operator needed', ALERT: 'Remove / review item', FAULT: 'Hardware fault', IGNORE: 'No item', PEEL_PLAN: 'Peel plan · hardware pending' };
-    if (actions[result.decision.action]) setText('#live-system-label', result.decision.alerts?.includes('review_item_count') ? 'Review item count · sorting paused' : actions[result.decision.action]);
+    if (actions[result.decision.action]) setText('#live-system-label', observation?.item_count > 1 ? 'Multiple items · use one at a time' : actions[result.decision.action]);
     setText('#camera-frame-state', source === 'webcam' ? 'LIVE · CAPTURE RESULT' : 'PHOTO RESULT');
     setText('#live-vision-label', result.ai_available === false ? 'Tuas AI · unavailable / invalid answer' : 'Tuas AI · responding');
     setText('#model-connection-status', result.ai_available === false ? 'Fallback · no valid AI answer' : 'Verified this session');

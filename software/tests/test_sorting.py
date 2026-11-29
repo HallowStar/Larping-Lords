@@ -80,7 +80,7 @@ class SortingRulesTests(unittest.TestCase):
         self.assertEqual(plan_sort(obs('paper','beverage_can'),SortingContext(blob_count=1))['rule'],'overlap')
         self.assertEqual(plan_sort(obs('paper','beverage_can'))['rule'],'missing_regions')
         x=plan_sort(obs('paper'),SortingContext(blob_count=3))
-        self.assertEqual(x['n'],3); self.assertEqual(x['rule'],'count_mismatch')
+        self.assertEqual(x['n'],1); self.assertEqual(x['category'],'recyclables'); self.assertEqual(x['action'],'SORT')
         self.assertEqual(plan_sort(obs('paper','tissue'),SortingContext(blob_count=2))['rule'],'mixed_no_container')
 
     def test_peel_is_a_plan_with_all_abort_branches(self):

@@ -110,6 +110,7 @@ class Handler(SimpleHTTPRequestHandler):
             except ImportError:
                 return self.send_json(503, {"error": "Start the app with .venv/bin/python server.py after installing requirements.txt."})
             try:
+                local_count = None
                 context = data.get('sorting_context')
                 if context is not None:
                     from sorting import SortingContext
@@ -117,7 +118,9 @@ class Handler(SimpleHTTPRequestHandler):
                     # sensor/fault/fullness values require a future trusted adapter.
                     if not isinstance(context, dict) or set(context) - {'blob_count'}:
                         raise ValueError('Invalid image-derived sorting context.')
-                    result = recognize_image(image, context=SortingContext.model_validate(context))
+                    validated_context = SortingContext.model_validate(context)
+                    local_count = validated_context.blob_count
+                    result = recognize_image(image, context=validated_context)
                 else:
                     result = recognize_image(image)
             except APIStatusError as error:
@@ -126,7 +129,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(502, {"error": "Could not reach Tuas. No decision accepted; try again when the connection returns."})
             except (ValueError, RuntimeError) as error:
                 return self.send_json(422, {"error": str(error)})
-            result['actuation_token'] = TICKETS.issue(result, session)
+            result['actuation_token'] = TICKETS.issue(result, session, local_count=local_count)
             return self.send_json(200, result)
         finally:
             VISION_LOCK.release()

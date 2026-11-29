@@ -89,7 +89,7 @@ class DemoEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_observation(json.dumps(x))
 
-    def test_count_mismatch_preserves_category_but_never_authorizes_movement(self):
+    def test_fragmented_regions_do_not_block_a_single_identified_object(self):
         from sorting import SortingContext
         from hardware import DecisionTickets
         for label, category in [('reusable_plastic_bottle', 'recyclables'),
@@ -100,10 +100,10 @@ class DemoEvidenceTests(unittest.TestCase):
                 with self.subTest(label=label, regions=regions):
                     observation = payload(label)
                     decision = plan_sort(observation, SortingContext(blob_count=regions))
-                    self.assertEqual((decision['category'], decision['action']), (category, 'WAIT'))
+                    self.assertEqual((decision['category'], decision['action']), (category, 'SORT'))
                     self.assertEqual(decision['item_destinations'], [category])
-                    self.assertIn('review_item_count', decision['alerts'])
-                    self.assertIsNone(DecisionTickets().issue(dict(ai_available=True, observation=observation, decision=decision), 'test-session'))
+                    self.assertNotIn('review_item_count', decision['alerts'])
+                    self.assertIsNotNone(DecisionTickets().issue(dict(ai_available=True, observation=observation, decision=decision), 'test-session'))
             decision = plan_sort(payload(label), SortingContext(blob_count=1))
             self.assertEqual((decision['category'], decision['action']), (category, 'SORT'))
 
@@ -150,3 +150,40 @@ class DemoEvidenceTests(unittest.TestCase):
                 self.assertEqual(plan_sort(x)['action'], 'ALERT')
         # A wrapper never becomes a rigid container just because it is shiny.
         self.assertEqual(plan_sort(payload('snack_wrapper_or_plastic_bag'))['category'], 'general')
+
+    def test_cardboard_material_alias_is_accepted_without_changing_type_or_route(self):
+        x = payload('cardboard', item_name='Small printed cardboard box')
+        x['material'] = 'cardboard'
+        class CardboardProvider:
+            def describe_image(self, *args): return json.dumps(x)
+        r = recognize_image(image_bytes(), CardboardProvider())
+        self.assertTrue(r['ai_available'])
+        self.assertEqual(r['observation']['material'], 'paper')
+        self.assertEqual(r['observation']['items'][0]['item_type'], 'cardboard')
+        self.assertEqual(r['decision']['category'], 'recyclables')
+        # Do not turn arbitrary unsupported material strings into valid evidence.
+        x['material'] = 'something invented'
+        with self.assertRaises(ValueError): parse_observation(json.dumps(x))
+
+    def test_invalid_identification_has_general_fallback_only_for_one_camera_region(self):
+        from sorting import SortingContext
+        class InvalidProvider:
+            def describe_image(self, *args): return 'invalid JSON'
+        for count in [None, 0, 1, 2, 8]:
+            r = recognize_image(image_bytes(), InvalidProvider(), SortingContext(blob_count=count))
+            self.assertFalse(r['ai_available'])
+            self.assertIsNone(r['observation'])
+            self.assertEqual(r['decision']['category'], 'general')
+            self.assertEqual(r['decision']['action'], 'SORT' if count is not None else 'WAIT')
+
+    def test_rejected_response_still_preserves_positive_safety_vetoes(self):
+        from sorting import SortingContext
+        for updates, action in [(dict(hand_visible=True), 'WAIT'), (dict(hazard_visible=True), 'ALERT'),
+                                (dict(burning_visible=True), 'ALARM'), (dict(items=[dict(kind='wallet')]), 'HOLD'),
+                                (dict(items=[dict(kind='battery')]), 'ALERT')]:
+            malformed = dict(material='unsupported', **updates)
+            class InvalidProvider:
+                def describe_image(self, *args): return json.dumps(malformed)
+            r = recognize_image(image_bytes(), InvalidProvider(), SortingContext(blob_count=1))
+            self.assertFalse(r['ai_available'])
+            self.assertEqual(r['decision']['action'], action)

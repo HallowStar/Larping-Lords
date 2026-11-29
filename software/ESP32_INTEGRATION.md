@@ -17,12 +17,12 @@ Auto identify and Auto sort are selected by default on a new page, but opening t
 
 1. Uncheck Auto sort to review the first command manually.
 2. Place one item inside the outline, remove your hand, and wait for a settled automatic capture and identification.
-3. Review the object name, category and counts. A physical sort requires one AI item, one camera region, a current capture and a ready controller.
+3. Review the object name, category and counts. A physical sort requires one AI item when identification is available, a current capture and a ready controller.
 4. Click Sort live result. Wait for the exact completion reply and visually confirm actual movement and the destination. A DONE reply alone is insufficient physical evidence.
 5. Remove any remaining item. Wait for Ready before the next drop. Do not recalibrate after every item or swap items before the empty interval.
 6. Once the physical checks pass, enable Auto identify and Auto sort for subsequent automatic cycles.
 
-Manual Capture now, uploads and sample photos are saved-photo recognition tests and cannot actuate the tray. Multiple AI items, count mismatches, hands, valuables, hazards, invalid/unavailable AI answers and mixed peel plans receive no movement permission. A valid unidentified nonhazardous single object can use General, subject to the same movement checks.
+Manual Capture now, uploads and sample photos are saved-photo recognition tests and cannot actuate the tray. Multiple AI items, hands, valuables, hazards and mixed peel plans receive no movement permission. Identification unavailable can use a General-only fallback when a fresh settled live capture has a calibrated camera context; it still requires IR clear and controller readiness. Photo-only, uncalibrated and stale captures remain blocked. A valid unidentified nonhazardous single object can use General, subject to the same movement checks.
 
 ## Commands and completion
 

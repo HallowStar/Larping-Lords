@@ -72,9 +72,9 @@ A recognised unsupported object keeps its real name, e.g. **Ceramic mug**, with 
 
 ## Classification versus permission to move
 
-The displayed category does not itself authorize a motor command. Movement requires a valid current calibrated capture, one AI item, one local foreground region, a fresh single-use decision token, USB readiness and clear sensor checks.
+The displayed category does not itself authorize a motor command. Movement requires a valid current calibrated capture, one AI item when identification is available, a fresh single-use decision token, USB readiness and clear sensor checks.
 
-The readout shows AI item count and, when they disagree, camera region count. Camera regions are changed pixel patches, not verified physical objects. One reusable bottle plus two local regions retains **Recyclables** but returns **WAIT / Review item count**. Mixed categories hold for review. Multiple AI items never receive automatic movement permission, even if they have the same destination. Invalid/unavailable AI responses cannot move hardware.
+The readout shows AI item count and, when they disagree, camera region count. Camera regions are changed pixel patches, not verified physical objects. One reusable bottle plus two or more local regions retains **Recyclables** and can sort; pixel-region counts are informational and do not veto a single identified item. Mixed categories hold for review. Multiple AI items never receive automatic movement permission, even if they have the same destination. If the backend returns identification unavailable for a current settled live capture with a calibrated camera context, the app may issue a General-only fallback token. The IR, USB, freshness, one-use and expiry checks still apply. Photo-only, uncalibrated and stale captures cannot use it. The number of pixel patches does not gate this fallback. Positive hand/hazard/valuable flags in a rejected JSON answer still veto movement. During a fully unusable AI answer, visual identity/hazard verification is unavailable; physical IR remains required. Browser/backend transport failure without a returned decision does not authorize movement.
 
 | Category | Command | Firmware sequence |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ The local detector compares the live area with the explicitly saved empty refere
 | Clearance needs review while empty | Remove hands, keep the camera/lighting fixed and check for moving props/shadows. If the reference is wrong, save a genuinely empty one. Noise filtering reduces false warnings but cannot correct a moved camera. |
 | Save an empty view after returning to the tab | Tab/view interruptions suspend automation and reset calibration. Save an empty view and re-enable Auto sort if needed. |
 | Detection paused | Resume detection, then wait for Ready. |
-| Two regions for one object | Keep a single complete object inside the outline and reduce background/shadow changes. Sorting stays paused until a fresh capture passes the count checks. |
+| Two regions for one object | Pixel regions are informational; one AI-identified object can sort even with multiple regions. Keep the entire object inside the outline and wait for stillness. |
 | No ESP32 heartbeat / cannot open port | Choose the actual USB serial port, close Arduino Serial Monitor/Plotter and check the data cable. Disconnect/reconnect after faults. |
 | IR blocked / HAND 1 | The ESP32 reports an occupied opening; movement is blocked. Confirm HAND 0 and Ready before retrying. |
 | DONE reply but no visible servo motion | Check physical servo power, common ground, signal connections and calibration. DONE is not motion feedback. |
@@ -124,7 +124,7 @@ node scripts/test_webcam.mjs
 
 Windows: use `.venv\Scripts\python.exe` for Python commands. The browser script accepts `CHROME_PATH` and `SORTLAH_TEST_URL` environment variables. Defaults are macOS Chrome and `http://127.0.0.1:5173`.
 
-Latest software verification: **54 Python tests, 26 JavaScript tests**. The synthetic browser flow passed **32 checks**; subsequent isolated-noise motion filtering was covered by the JavaScript regression tests. These checks mock video/model/controller behavior and do not prove live-camera accuracy or physical delivery. A live glass-bottle sample validated its new Recyclables type; development samples are not an accuracy benchmark.
+Latest software verification: **59 Python tests, 26 JavaScript tests**. The synthetic browser flow passed **35 checks**, including the unavailable-identification General fallback. These checks mock video/model/controller behavior and do not prove live-camera accuracy or physical delivery. A live glass-bottle sample validated its new Recyclables type; development samples are not an accuracy benchmark.
 
 Complete [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md) before presenting: repeated one-item cycles in all three destinations, rearming without recalibration per item, and hand/count/fault holds. Earlier servo nonmovement remains an unresolved physical acceptance item. Hardware firmware changes were excluded from the demo software push.
 
